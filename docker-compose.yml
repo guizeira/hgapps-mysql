@@ -1,0 +1,29 @@
+# Local test only: MySQL 8.4 with TLS enforced, like hgapps-mysql in preprod.
+services:
+  mysql:
+    image: mysql:8.4
+    command: ["--require-secure-transport=ON"]
+    environment:
+      MYSQL_ROOT_PASSWORD: root-local-only
+      MYSQL_DATABASE: hg_test
+      MYSQL_USER: hg_test
+      MYSQL_PASSWORD: local-only
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-proot-local-only"]
+      interval: 3s
+      retries: 30
+  app:
+    build: .
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      PORT: "8080"
+      DATABASE_URL: mysql://hg_test:local-only@mysql:3306/hg_test?ssl-mode=REQUIRED
+      DATABASE_HOST: mysql
+      DATABASE_PORT: "3306"
+      DATABASE_NAME: hg_test
+      DATABASE_USERNAME: hg_test
+      DATABASE_PASSWORD: local-only
+    ports:
+      - "18080:8080"
