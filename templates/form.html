@@ -1,0 +1,72 @@
+{{define "content"}}{{with .Data}}
+<h1>{{if .ID}}Customer #{{.ID}}{{else}}New customer{{end}}</h1>
+<form method="post" action="{{if .ID}}/customers/{{.ID}}{{else}}/customers{{end}}" class="card" novalidate>
+  <div class="grid">
+    <div style="grid-column:1/-1">
+      <label for="name">Full name *</label>
+      <input id="name" name="name" value="{{.Input.Name}}" maxlength="120" required autofocus>
+      {{with index .Errors "name"}}<div class="field-error">{{.}}</div>{{end}}
+    </div>
+    <div>
+      <label for="email">E-mail *</label>
+      <input id="email" name="email" type="email" value="{{.Input.Email}}" maxlength="190" required>
+      {{with index .Errors "email"}}<div class="field-error">{{.}}</div>{{end}}
+    </div>
+    <div>
+      <label for="phone">Phone</label>
+      <input id="phone" name="phone" value="{{.Input.Phone}}" maxlength="30" placeholder="+55 (11) 91234-5678">
+      {{with index .Errors "phone"}}<div class="field-error">{{.}}</div>{{end}}
+    </div>
+    <div>
+      <label for="birth_date">Birth date</label>
+      <input id="birth_date" name="birth_date" type="date" value="{{.Input.BirthDate}}">
+      {{with index .Errors "birth_date"}}<div class="field-error">{{.}}</div>{{end}}
+    </div>
+    <div>
+      <label for="city">City</label>
+      <input id="city" name="city" value="{{.Input.City}}" maxlength="80">
+      {{with index .Errors "city"}}<div class="field-error">{{.}}</div>{{end}}
+    </div>
+    <div>
+      <label for="state">State</label>
+      <select id="state" name="state"><option value="">—</option>
+      {{$s := .Input.State}}{{range $.States}}<option{{if eq . $s}} selected{{end}}>{{.}}</option>{{end}}</select>
+      {{with index .Errors "state"}}<div class="field-error">{{.}}</div>{{end}}
+    </div>
+    <div>
+      <label for="plan">Plan</label>
+      <select id="plan" name="plan">
+      {{$p := .Input.Plan}}{{range $.Plans}}<option{{if eq . $p}} selected{{end}}>{{.}}</option>{{end}}</select>
+      {{with index .Errors "plan"}}<div class="field-error">{{.}}</div>{{end}}
+    </div>
+    <div style="grid-column:1/-1">
+      <label for="notes">Notes</label>
+      <textarea id="notes" name="notes" rows="4" maxlength="2000">{{.Input.Notes}}</textarea>
+      {{with index .Errors "notes"}}<div class="field-error">{{.}}</div>{{end}}
+    </div>
+    <div style="grid-column:1/-1">
+      <label style="display:flex;gap:.5rem;align-items:center;color:inherit;font-size:inherit">
+        <input type="checkbox" name="active" style="width:auto"{{if .Input.Active}} checked{{end}}> Active customer
+      </label>
+    </div>
+  </div>
+  <div class="row" style="margin-top:1rem">
+    <button class="primary">{{if .ID}}Save changes{{else}}Create customer{{end}}</button>
+    <a class="btn" href="/customers">Back to list</a>
+  </div>
+</form>
+
+{{if .Customer}}
+<div class="card">
+  <h2>Record</h2>
+  <table>
+    <tr><th>Created</th><td>{{ts .Customer.CreatedAt}} UTC by pod <code>{{.Customer.CreatedByPod}}</code></td></tr>
+    <tr><th>Last update</th><td>{{ts .Customer.UpdatedAt}} UTC</td></tr>
+    <tr><th>JSON</th><td><a href="/api/customers/{{.ID}}">/api/customers/{{.ID}}</a></td></tr>
+  </table>
+  <form method="post" action="/customers/{{.ID}}/delete" style="margin-top:1rem" onsubmit="return confirm('Delete this customer?')">
+    <button class="danger">Delete customer</button>
+  </form>
+</div>
+{{end}}
+{{end}}{{end}}

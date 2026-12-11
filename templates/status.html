@@ -1,0 +1,27 @@
+{{define "content"}}{{with .Data}}
+<h1>Database status</h1>
+<div class="card">
+  <p style="margin-top:0">Connection:
+  {{if .Error}}<strong style="color:var(--err)">failed</strong>{{else}}<strong style="color:var(--ok)">connected</strong>{{end}}</p>
+  <table>
+    <tr><th>Host</th><td>{{.Host}}:{{.Port}}</td></tr>
+    <tr><th>Database / user</th><td>{{.Database}} / {{.User}}</td></tr>
+    <tr><th>TLS mode (client)</th><td>{{.TLSMode}}</td></tr>
+    {{if .Error}}<tr><th>Error</th><td style="color:var(--err)">{{.Error}}</td></tr>{{else}}
+    <tr><th>Server version</th><td>{{.Version}}</td></tr>
+    <tr><th>Server hostname</th><td>{{.ServerHostname}}</td></tr>
+    <tr><th>CURRENT_USER()</th><td>{{.CurrentUser}}</td></tr>
+    <tr><th>Session TLS</th><td>{{if .SSLCipher}}{{.SSLVersion}} / {{.SSLCipher}}{{else}}<strong style="color:var(--err)">not encrypted</strong>{{end}}</td></tr>
+    <tr><th>require_secure_transport</th><td>{{.SecureRequired}}</td></tr>
+    <tr><th>Server time (UTC)</th><td>{{.ServerTime}}</td></tr>
+    <tr><th>Server uptime</th><td>{{.Uptime}} s</td></tr>
+    <tr><th>Threads connected / max_connections</th><td>{{.Threads}} / {{.MaxConnections}}</td></tr>
+    <tr><th>Ping latency</th><td>{{.LatencyMS}} ms</td></tr>
+    <tr><th>Schema version</th><td>{{.Migration}}</td></tr>
+    <tr><th>customers rows / size</th><td>{{.TableRows}} / {{.TableSizeKB}} KB</td></tr>
+    <tr><th>App pool (open / in use)</th><td>{{.PoolOpen}} / {{.PoolInUse}}</td></tr>
+    {{end}}
+  </table>
+</div>
+<p class="muted">JSON: <a href="/api/db">/api/db</a> · <a href="/api/customers">/api/customers</a> · probes <a href="/healthz">/healthz</a> <a href="/readyz">/readyz</a></p>
+{{end}}{{end}}

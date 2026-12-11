@@ -1,0 +1,62 @@
+{{define "layout"}}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{.Title}} · Customer Registry</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1f2328;--muted:#656d76;--line:#d8dee4;--accent:#0b63ce;--accent-fg:#fff;--ok:#1a7f37;--err:#cf222e;--warn-bg:#fff8c5}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--card:#161b22;--fg:#e6edf3;--muted:#8d96a0;--line:#30363d;--accent:#4493f8;--accent-fg:#0d1117;--ok:#3fb950;--err:#f85149;--warn-bg:#3b2e00}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--fg)}
+header{background:var(--card);border-bottom:1px solid var(--line)}
+.bar{max-width:1100px;margin:0 auto;padding:.7rem 1rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+.brand{font-weight:700;margin-right:auto}
+nav a{color:var(--muted);text-decoration:none;padding:.3rem .1rem}
+nav a.on{color:var(--fg);border-bottom:2px solid var(--accent)}
+main{max-width:1100px;margin:1.2rem auto;padding:0 1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:1rem 1.2rem;margin-bottom:1rem}
+h1{font-size:1.35rem;margin:.2rem 0 1rem}
+h2{font-size:1.05rem;margin:0 0 .7rem}
+a{color:var(--accent)}
+table{border-collapse:collapse;width:100%}
+th,td{padding:.45rem .55rem;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:.8rem;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.flash{background:var(--warn-bg);border:1px solid var(--line);border-radius:6px;padding:.6rem .9rem;margin-bottom:1rem}
+.error{border-color:var(--err);color:var(--err)}
+.badge{display:inline-block;font-size:.75rem;padding:.05rem .45rem;border-radius:999px;border:1px solid var(--line)}
+.on-badge{color:var(--ok);border-color:var(--ok)}.off-badge{color:var(--muted)}
+.btn,button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:.4rem .85rem;border-radius:6px;text-decoration:none;display:inline-block}
+.btn.primary,button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+button.danger{color:var(--err);border-color:var(--err)}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:.4rem .55rem;width:100%}
+label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:.2rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.9rem 1rem}
+.field-error{color:var(--err);font-size:.8rem;margin-top:.2rem}
+.row{display:flex;gap:.6rem;align-items:end;flex-wrap:wrap}
+.row>*{flex:0 0 auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1rem}
+.kpi .v{font-size:1.6rem;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi .l{color:var(--muted);font-size:.85rem}
+footer{max-width:1100px;margin:1.5rem auto;padding:0 1rem;color:var(--muted);font-size:.8rem}
+</style>
+</head>
+<body>
+<header><div class="bar">
+<span class="brand">Customer Registry</span>
+<nav>
+<a href="/customers" class="{{if eq .Nav "customers"}}on{{end}}">Customers</a>
+<a href="/customers/new" class="{{if eq .Nav "new"}}on{{end}}">New customer</a>
+<a href="/status" class="{{if eq .Nav "status"}}on{{end}}">Database status</a>
+</nav>
+</div></header>
+<main>
+{{if .Flash}}<div class="flash">{{.Flash}}</div>{{end}}
+{{if .Error}}<div class="flash error"><strong>Database error:</strong> {{.Error}}</div>{{end}}
+{{template "content" .}}
+</main>
+<footer>Served by pod <code>{{.Pod}}</code> · HGApps MySQL test app</footer>
+</body>
+</html>{{end}}

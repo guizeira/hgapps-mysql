@@ -1,9 +1,35 @@
 # hgapps-mysql
 
-Minimal Go test app for the HGApps customers cluster: checks that a tenant app
-reaches the platform MySQL 8.4 (`hgapps-mysql`) over TLS and can read/write.
+Customer-like test app for the HGApps customers cluster: a small **customer
+registry** (create, search, edit, delete, CSV export, bulk fake data) on top of
+the MySQL 8.4 database the platform injects. It exercises reads, writes,
+unique constraints, transactions and TLS the way a real tenant app would.
 
-## Contract
+## Pages
+
+| Path | What |
+|---|---|
+| `/customers` | List with search (name, e-mail, city, phone), state/plan filters, pagination, KPIs, CSV export, fake data generator/cleanup. |
+| `/customers/new` | Registration form with validation (unique e-mail, state, birth date, phone). |
+| `/customers/{id}` | Edit / delete a customer; shows which pod created it and timestamps. |
+| `/status` | Server version, TLS of the session, user, uptime, connections, schema version, table size, pool stats. |
+
+## JSON API
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/api/customers?q=&state=&plan=&page=&per_page=` | Paginated list. |
+| `POST` | `/api/customers` | `{"name","email","phone","birth_date":"YYYY-MM-DD","city","state","plan","active","notes"}`; 409 on duplicate e-mail, 422 on validation. |
+| `GET` / `PUT` / `DELETE` | `/api/customers/{id}` | |
+| `GET` | `/api/db` | Database status as JSON. |
+| `GET` | `/healthz`, `/readyz` | Liveness (no DB) / readiness (DB ping). |
+
+```sh
+curl -s -XPOST https://<app>/api/customers -H 'content-type: application/json' \
+  -d '{"name":"Ana Lima","email":"ana@example.com","state":"SP","plan":"pro"}'
+```
+
+## Configuration
 
 | Variable | Notes |
 |---|---|
@@ -12,19 +38,11 @@ reaches the platform MySQL 8.4 (`hgapps-mysql`) over TLS and can read/write.
 | `DATABASE_URL` | Fallback when `DATABASE_HOST` is empty (`mysql://user:pass@host:port/db?ssl-mode=REQUIRED`). |
 | `DB_TLS_MODE` | `required` (default: encrypted, server cert not verified), `verify-ca`, `verify-identity`, `disabled`. |
 | `DB_CA_FILE` | CA PEM for `verify-ca` / `verify-identity`. |
+| `APP_USER`, `APP_PASSWORD` | Optional basic auth (user defaults to `admin`). Empty password = open to anyone with the URL. Probes stay open. |
 
-The server enforces `require_secure_transport=ON`, so `disabled` fails by design.
-On start the app creates the table `notes` (needs `CREATE` on its database).
-
-## Endpoints
-
-| Path | What |
-|---|---|
-| `GET /` | HTML page: server version, hostname, user, session TLS, latest notes, insert form. |
-| `GET /api/db` | Same data as JSON (503 on DB error). |
-| `GET /api/notes`, `POST /api/notes` | List / insert (`{"body":"..."}`). |
-| `GET /healthz` | Liveness, no DB. |
-| `GET /readyz` | Readiness, DB ping (503 when unreachable). |
+Schema changes are versioned in `db.go` (`schema_migrations`) and applied on
+start; the user needs `CREATE` on its database. Cross-origin form posts are
+rejected.
 
 ## Build
 
@@ -35,6 +53,6 @@ Health path for the platform: `/healthz`.
 
 ```sh
 docker compose up --build   # MySQL 8.4 with TLS enforced + app on :18080
-curl -s localhost:18080/api/db
+open http://localhost:18080
 docker compose down -v
 ```
