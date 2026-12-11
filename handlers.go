@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"crypto/subtle"
 	"embed"
 	"encoding/csv"
 	"encoding/json"
@@ -43,25 +42,28 @@ var funcs = template.FuncMap{
 
 func loadPages() pages {
 	p := pages{}
-	for _, name := range []string{"list", "form", "status"} {
+	for _, name := range []string{"list", "form", "status", "login"} {
 		p[name] = template.Must(template.New("").Funcs(funcs).ParseFS(templateFS, "templates/layout.html", "templates/"+name+".html"))
 	}
 	return p
 }
 
 type view struct {
-	Title  string
-	Nav    string
-	Pod    string
-	Flash  string
-	Error  string
-	Plans  []string
-	States []string
-	Data   any
+	Title    string
+	Nav      string
+	Pod      string
+	Flash    string
+	Error    string
+	Plans    []string
+	States   []string
+	Data     any
+	Bare     bool // no navigation (login page)
+	LoggedIn bool // shows the sign-out button
 }
 
 func (a *app) render(w http.ResponseWriter, r *http.Request, code int, page string, v view) {
 	v.Pod, v.Plans, v.States = a.hostname, plans, states
+	v.LoggedIn = !v.Bare && a.loggedIn(r)
 	if v.Flash == "" {
 		v.Flash = r.URL.Query().Get("msg")
 	}
@@ -118,6 +120,9 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("POST /seed", a.seedForm)
 	mux.HandleFunc("POST /seed/delete", a.unseedForm)
 	mux.HandleFunc("GET /status", a.statusPage)
+	mux.HandleFunc("GET /login", a.loginPage)
+	mux.HandleFunc("POST /login", a.loginForm)
+	mux.HandleFunc("POST /logout", a.logout)
 
 	mux.HandleFunc("GET /api/db", a.apiDB)
 	mux.HandleFunc("GET /api/customers", a.apiList)
@@ -131,7 +136,7 @@ func (a *app) routes() http.Handler {
 
 func isProbe(r *http.Request) bool { return r.URL.Path == "/healthz" || r.URL.Path == "/readyz" }
 
-// protect applies security headers, optional basic auth and a same-origin
+// protect applies security headers, optional authentication and a same-origin
 // check on writes.
 func (a *app) protect(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -143,14 +148,9 @@ func (a *app) protect(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		if a.authPass != "" {
-			u, p, ok := r.BasicAuth()
-			if !ok || subtle.ConstantTimeCompare([]byte(u), []byte(a.authUser)) != 1 ||
-				subtle.ConstantTimeCompare([]byte(p), []byte(a.authPass)) != 1 {
-				w.Header().Set("WWW-Authenticate", `Basic realm="hgapps-mysql"`)
-				http.Error(w, "unauthorized", http.StatusUnauthorized)
-				return
-			}
+		if !isLoginPath(r) && !a.authenticated(r) {
+			unauthorized(w, r)
+			return
 		}
 		if r.Method != http.MethodGet && r.Method != http.MethodHead && crossOrigin(r) {
 			http.Error(w, "cross-origin request blocked", http.StatusForbidden)

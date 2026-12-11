@@ -12,6 +12,7 @@ unique constraints, transactions and TLS the way a real tenant app would.
 | `/customers` | List with search (name, e-mail, city, phone), state/plan filters, pagination, KPIs, CSV export, fake data generator/cleanup. |
 | `/customers/new` | Registration form with validation (unique e-mail, state, birth date, phone). |
 | `/customers/{id}` | Edit / delete a customer; shows which pod created it and timestamps. |
+| `/login` | Sign-in page (only when `APP_PASSWORD` is set). |
 | `/status` | Server version, TLS of the session, user, uptime, connections, schema version, table size, pool stats. |
 
 ## JSON API
@@ -38,7 +39,7 @@ curl -s -XPOST https://<app>/api/customers -H 'content-type: application/json' \
 | `DATABASE_URL` | Fallback when `DATABASE_HOST` is empty (`mysql://user:pass@host:port/db?ssl-mode=REQUIRED`). `ssl-mode` maps to `DB_TLS_MODE` unless that is set. |
 | `DB_TLS_MODE` | `required` (default: encrypted, server cert not verified), `verify-ca`, `verify-identity`, `disabled`. |
 | `DB_CA_FILE` | CA PEM for `verify-ca` / `verify-identity`. |
-| `APP_USER`, `APP_PASSWORD` | Optional basic auth (user defaults to `admin`). Empty password = open to anyone with the URL. Probes stay open. |
+| `APP_USER`, `APP_PASSWORD` | Optional login (user defaults to `admin`). Empty password = open to anyone with the URL. Browsers get a sign-in page and a signed 12 h session cookie (changing the password signs everyone out); the API takes basic auth (`curl -u admin:...`). Probes stay open. |
 
 Schema changes are versioned in `db.go` (`schema_migrations`) and applied on
 start under a `GET_LOCK`, so replicas starting together do not race; the user

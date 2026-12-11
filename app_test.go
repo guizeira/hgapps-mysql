@@ -3,9 +3,11 @@ package main
 import (
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 )
 
 func clearDBEnv(t *testing.T) {
@@ -172,8 +174,17 @@ func TestProtect(t *testing.T) {
 	if w := do("GET", "/readyz", nil, false); w.Code != http.StatusNoContent {
 		t.Errorf("probe without auth: %d", w.Code)
 	}
-	if w := do("GET", "/customers", nil, false); w.Code != http.StatusUnauthorized {
-		t.Errorf("no auth: %d", w.Code)
+	if w := do("GET", "/customers?page=2", nil, false); w.Code != http.StatusSeeOther ||
+		w.Header().Get("Location") != "/login?next=%2Fcustomers%3Fpage%3D2" {
+		t.Errorf("no auth page: %d %q", w.Code, w.Header().Get("Location"))
+	}
+	if w := do("GET", "/api/customers", nil, false); w.Code != http.StatusUnauthorized {
+		t.Errorf("no auth API: %d", w.Code)
+	} else if w.Header().Get("WWW-Authenticate") != "" {
+		t.Error("API 401 must not trigger the browser basic-auth prompt")
+	}
+	if w := do("GET", "/login", nil, false); w.Code != http.StatusNoContent {
+		t.Errorf("login page must be open: %d", w.Code)
 	}
 	if w := do("GET", "/customers", nil, true); w.Code != http.StatusNoContent {
 		t.Errorf("auth: %d", w.Code)
@@ -215,6 +226,69 @@ func TestReadyzWithoutDatabase(t *testing.T) {
 		srv.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
 		if w.Code != want {
 			t.Errorf("GET %s: %d, want %d", path, w.Code, want)
+		}
+	}
+}
+
+func TestLoginFlow(t *testing.T) {
+	a := &app{authUser: "admin", authPass: "pw", pages: loadPages()}
+	srv := a.routes()
+
+	post := func(form url.Values) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("POST", "/login", strings.NewReader(form.Encode()))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		w := httptest.NewRecorder()
+		srv.ServeHTTP(w, r)
+		return w
+	}
+
+	if w := post(url.Values{"user": {"admin"}, "password": {"wrong"}, "next": {"/status"}}); w.Code != http.StatusUnauthorized ||
+		!strings.Contains(w.Body.String(), "Invalid user or password") || len(w.Result().Cookies()) != 0 {
+		t.Fatalf("bad password: %d", w.Code)
+	}
+
+	w := post(url.Values{"user": {"admin"}, "password": {"pw"}, "next": {"//evil.example"}})
+	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/customers" {
+		t.Fatalf("login: %d %q", w.Code, w.Header().Get("Location"))
+	}
+	cookies := w.Result().Cookies()
+	if len(cookies) != 1 || !cookies[0].HttpOnly || cookies[0].Value == "" {
+		t.Fatalf("session cookie: %+v", cookies)
+	}
+
+	// With the cookie the app answers (503: no database in tests) and shows sign out.
+	r := httptest.NewRequest("GET", "/status", nil)
+	r.AddCookie(cookies[0])
+	w = httptest.NewRecorder()
+	a.dbErr = errSchemaPending
+	srv.ServeHTTP(w, r)
+	if w.Code == http.StatusSeeOther || !strings.Contains(w.Body.String(), "Sign out") {
+		t.Errorf("with session: %d", w.Code)
+	}
+
+	// A tampered or expired token is rejected; a new password invalidates it.
+	if a.validSession(cookies[0].Value+"x", time.Now()) {
+		t.Error("tampered token accepted")
+	}
+	if a.validSession(cookies[0].Value, time.Now().Add(sessionTTL+time.Minute)) {
+		t.Error("expired token accepted")
+	}
+	b := &app{authUser: "admin", authPass: "other"}
+	if b.validSession(cookies[0].Value, time.Now()) {
+		t.Error("token survived a password change")
+	}
+}
+
+func TestSafeNext(t *testing.T) {
+	for in, want := range map[string]string{
+		"":                     "/customers",
+		"/status?x=1":          "/status?x=1",
+		"//evil.example":       "/customers",
+		"/\\evil.example":      "/customers",
+		"https://evil.example": "/customers",
+	} {
+		if got := safeNext(in); got != want {
+			t.Errorf("safeNext(%q) = %q, want %q", in, got, want)
 		}
 	}
 }

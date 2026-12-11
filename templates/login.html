@@ -1,0 +1,19 @@
+{{define "content"}}{{with .Data}}
+<div class="login">
+  <div class="brand-lg">Customer Registry</div>
+  <p class="sub">Sign in to continue</p>
+  <form method="post" action="/login" class="card">
+    {{if .Error}}<div class="err" role="alert">{{.Error}}</div>{{end}}
+    <input type="hidden" name="next" value="{{.Next}}">
+    <div class="field">
+      <label for="user">User</label>
+      <input id="user" name="user" value="{{.User}}" autocomplete="username" required {{if not .User}}autofocus{{end}}>
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required {{if .User}}autofocus{{end}}>
+    </div>
+    <button type="submit" class="primary">Sign in</button>
+  </form>
+</div>
+{{end}}{{end}}

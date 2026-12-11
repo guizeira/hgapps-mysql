@@ -40,18 +40,27 @@ label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:.2rem}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1rem}
 .kpi .v{font-size:1.6rem;font-weight:700;font-variant-numeric:tabular-nums}
 .kpi .l{color:var(--muted);font-size:.85rem}
+.logout{margin:0}.logout button{padding:.25rem .7rem;font-size:.85rem}
+.login{max-width:380px;margin:12vh auto 0}
+.login .brand-lg{text-align:center;font-size:1.4rem;font-weight:700;margin-bottom:.2rem}
+.login .sub{text-align:center;color:var(--muted);margin:0 0 1.2rem}
+.login .card{padding:1.4rem 1.5rem}
+.login .field{margin-bottom:.9rem}
+.login button.primary{width:100%;padding:.55rem;margin-top:.3rem}
+.login .err{color:var(--err);background:transparent;border:1px solid var(--err);border-radius:6px;padding:.5rem .75rem;margin-bottom:.9rem;font-size:.9rem}
 footer{max-width:1100px;margin:1.5rem auto;padding:0 1rem;color:var(--muted);font-size:.8rem}
 </style>
 </head>
 <body>
-<header><div class="bar">
+{{if not .Bare}}<header><div class="bar">
 <span class="brand">Customer Registry</span>
 <nav>
 <a href="/customers" class="{{if eq .Nav "customers"}}on{{end}}">Customers</a>
 <a href="/customers/new" class="{{if eq .Nav "new"}}on{{end}}">New customer</a>
 <a href="/status" class="{{if eq .Nav "status"}}on{{end}}">Database status</a>
 </nav>
-</div></header>
+{{if .LoggedIn}}<form method="post" action="/logout" class="logout"><button type="submit">Sign out</button></form>{{end}}
+</div></header>{{end}}
 <main>
 {{if .Flash}}<div class="flash">{{.Flash}}</div>{{end}}
 {{if .Error}}<div class="flash error"><strong>Database error:</strong> {{.Error}}</div>{{end}}
