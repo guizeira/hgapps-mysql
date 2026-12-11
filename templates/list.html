@@ -1,73 +1,87 @@
-{{define "content"}}{{with .Data}}
-<div class="kpis card">
-  <div class="kpi"><div class="v">{{.Stats.Total}}</div><div class="l">customers</div></div>
-  <div class="kpi"><div class="v">{{.Stats.Active}}</div><div class="l">active ({{pct .Stats.Active .Stats.Total}}%)</div></div>
-  <div class="kpi"><div class="v">{{.Stats.LastHour}}</div><div class="l">created in the last hour</div></div>
-  <div class="kpi"><div class="l">by plan</div>{{range .Stats.ByPlan}}<div>{{.Key}} <strong>{{.Count}}</strong></div>{{end}}</div>
+{{define "content"}}
+<div class="page-head">
+  <div><h1>Customers</h1><p>Manage the customer base stored in the MySQL cluster.</p></div>
+  <div class="actions">
+    {{with .Data}}<a class="btn" href="{{.CSVURL}}">{{template "i-download"}}Export CSV</a>{{end}}
+    <a class="btn primary" href="/customers/new">{{template "i-plus"}}New customer</a>
+  </div>
+</div>
+{{with .Data}}
+<div class="kpis">
+  <div class="kpi"><div class="ico blue">{{template "i-users"}}</div><div class="grow">
+    <div class="l">Total customers</div><div class="v">{{.Stats.Total}}</div><div class="s">in the registry</div></div></div>
+  <div class="kpi"><div class="ico green">{{template "i-user-check"}}</div><div class="grow">
+    <div class="l">Active</div><div class="v">{{.Stats.Active}}</div><div class="s">{{pct .Stats.Active .Stats.Total}}% of total</div></div></div>
+  <div class="kpi"><div class="ico amber">{{template "i-clock"}}</div><div class="grow">
+    <div class="l">New in the last hour</div><div class="v">{{.Stats.LastHour}}</div><div class="s">rolling 60 minutes</div></div></div>
+  <div class="kpi"><div class="ico violet">{{template "i-layers"}}</div><div class="grow">
+    <div class="l">By plan</div>
+    <div class="planbar">{{range .Stats.ByPlan}}<span class="c-{{.Key}}" style="width:{{pct .Count $.Data.Stats.Total}}%" title="{{.Key}}: {{.Count}}"></span>{{end}}</div>
+    <div class="legend">{{range .Stats.ByPlan}}<span><i class="c-{{.Key}}"></i>{{.Key}} {{.Count}}</span>{{else}}<span>no data yet</span>{{end}}</div>
+  </div></div>
 </div>
 
 <div class="card">
-  <form method="get" action="/customers" class="row">
-    <div style="flex:1 1 260px"><label for="q">Search name, e-mail, city or phone</label>
-      <input id="q" name="q" value="{{.Query.Search}}" placeholder="e.g. Silva, @example.com, Curitiba"></div>
-    <div><label for="state">State</label>
-      <select id="state" name="state"><option value="">All</option>
-      {{$s := .Query.State}}{{range $.States}}<option{{if eq . $s}} selected{{end}}>{{.}}</option>{{end}}</select></div>
-    <div><label for="plan">Plan</label>
-      <select id="plan" name="plan"><option value="">All</option>
-      {{$p := .Query.Plan}}{{range $.Plans}}<option{{if eq . $p}} selected{{end}}>{{.}}</option>{{end}}</select></div>
-    <button class="primary">Search</button>
-    {{if .Filtered}}<a class="btn" href="/customers">Clear</a>{{end}}
-  </form>
+  <div class="card-body">
+    <form method="get" action="/customers" class="row">
+      <div class="search" style="flex:1 1 280px"><label for="q">Search</label>
+        {{template "i-search"}}<input id="q" name="q" value="{{.Query.Search}}" placeholder="Name, e-mail, city or phone"></div>
+      <div style="min-width:120px"><label for="state">State</label>
+        <select id="state" name="state"><option value="">All states</option>
+        {{$s := .Query.State}}{{range $.States}}<option{{if eq . $s}} selected{{end}}>{{.}}</option>{{end}}</select></div>
+      <div style="min-width:140px"><label for="plan">Plan</label>
+        <select id="plan" name="plan"><option value="">All plans</option>
+        {{$p := .Query.Plan}}{{range $.Plans}}<option{{if eq . $p}} selected{{end}}>{{.}}</option>{{end}}</select></div>
+      <button class="primary">{{template "i-search"}}Search</button>
+      {{if .Filtered}}<a class="btn" href="/customers">Clear filters</a>{{end}}
+    </form>
+  </div>
 </div>
 
 <div class="card">
-  <div class="row" style="justify-content:space-between;margin-bottom:.6rem">
-    <h2 style="margin:0">{{.Result.Total}} result(s) <span class="muted" style="font-weight:400;font-size:.85rem">· query took {{.Elapsed}}</span></h2>
-    <div class="row">
-      <a class="btn" href="{{.CSVURL}}">Export CSV</a>
-      <a class="btn primary" href="/customers/new">+ New customer</a>
-    </div>
+  <div class="card-head">
+    <h2>{{.Result.Total}} customer(s){{if .Filtered}} <span class="sub">matching filters</span>{{end}}</h2>
+    <span class="sub">Query took {{.Elapsed}}</span>
   </div>
   {{if .Result.Items}}
-  <div style="overflow-x:auto"><table>
-    <tr><th class="num">#</th><th>Name</th><th>E-mail</th><th>Phone</th><th>City / State</th><th>Plan</th><th>Status</th><th>Created (UTC)</th></tr>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Customer</th><th>Phone</th><th>Location</th><th>Plan</th><th>Status</th><th>Created (UTC)</th></tr></thead>
+    <tbody>
     {{range .Result.Items}}
     <tr>
-      <td class="num"><a href="/customers/{{.ID}}">{{.ID}}</a></td>
-      <td><a href="/customers/{{.ID}}">{{.Name}}</a></td>
-      <td>{{.Email}}</td>
-      <td>{{.Phone}}</td>
-      <td>{{.City}}{{if .State}} / {{.State}}{{end}}</td>
-      <td>{{.Plan}}</td>
-      <td>{{if .Active}}<span class="badge on-badge">active</span>{{else}}<span class="badge off-badge">inactive</span>{{end}}</td>
+      <td><div class="person"><span class="avatar">{{initials .Name}}</span><div><a href="/customers/{{.ID}}">{{.Name}}</a> <span class="muted" style="font-size:.75rem">#{{.ID}}</span><small>{{.Email}}</small></div></div></td>
+      <td>{{if .Phone}}{{.Phone}}{{else}}<span class="muted">—</span>{{end}}</td>
+      <td>{{if .City}}{{.City}}{{if .State}}, {{.State}}{{end}}{{else if .State}}{{.State}}{{else}}<span class="muted">—</span>{{end}}</td>
+      <td><span class="pill plan-{{.Plan}}">{{.Plan}}</span></td>
+      <td>{{if .Active}}<span class="pill on"><span class="dot"></span>Active</span>{{else}}<span class="pill off"><span class="dot"></span>Inactive</span>{{end}}</td>
       <td class="muted">{{ts .CreatedAt}}</td>
     </tr>
     {{end}}
+    </tbody>
   </table></div>
-  <div class="row" style="justify-content:space-between;margin-top:.8rem">
-    <span class="muted">Page {{.Query.Page}} of {{.Result.Pages}}</span>
+  <div class="card-foot">
+    <span>Page {{.Query.Page}} of {{.Result.Pages}}</span>
     <span class="row">
       {{if .PrevURL}}<a class="btn" href="{{.PrevURL}}">&larr; Previous</a>{{end}}
       {{if .NextURL}}<a class="btn" href="{{.NextURL}}">Next &rarr;</a>{{end}}
     </span>
   </div>
   {{else}}
-  <p class="muted">No customers found. Create one or generate fake data below.</p>
+  <div class="empty">{{template "i-users"}}<div><strong>No customers found</strong></div>
+    <p>{{if .Filtered}}Try other filters.{{else}}Create the first one or generate test data below.{{end}}</p></div>
   {{end}}
 </div>
 
 <div class="card">
-  <h2>Test data</h2>
-  <p class="muted" style="margin-top:0">Inserts fake customers in a single transaction (bulk write test). Cleanup removes only generated rows.</p>
-  <div class="row">
+  <div class="card-head"><div><h2>Test data</h2><span class="sub">Bulk write test: inserts fake customers in one transaction. Cleanup removes only generated rows.</span></div></div>
+  <div class="card-body row" style="justify-content:space-between">
     <form method="post" action="/seed" class="row">
-      <div><label for="count">Quantity</label>
+      <div style="min-width:120px"><label for="count">Quantity</label>
         <select id="count" name="count"><option>10</option><option selected>100</option><option>1000</option><option>5000</option></select></div>
-      <button>Generate fake customers</button>
+      <button>{{template "i-zap"}}Generate fake customers</button>
     </form>
     <form method="post" action="/seed/delete" onsubmit="return confirm('Delete every generated customer?')">
-      <button class="danger">Delete generated customers</button>
+      <button class="danger">{{template "i-trash"}}Delete generated customers</button>
     </form>
   </div>
 </div>

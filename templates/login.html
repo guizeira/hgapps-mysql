@@ -1,9 +1,10 @@
 {{define "content"}}{{with .Data}}
 <div class="login">
-  <div class="brand-lg">Customer Registry</div>
-  <p class="sub">Sign in to continue</p>
+  <span class="mark">CR</span>
+  <h1>Customer Registry</h1>
+  <p class="sub">Sign in to your account</p>
   <form method="post" action="/login" class="card">
-    {{if .Error}}<div class="err" role="alert">{{.Error}}</div>{{end}}
+    {{if .Error}}<div class="alert error" role="alert">{{template "i-alert"}}<div>{{.Error}}</div></div>{{end}}
     <input type="hidden" name="next" value="{{.Next}}">
     <div class="field">
       <label for="user">User</label>
@@ -13,7 +14,8 @@
       <label for="password">Password</label>
       <input id="password" name="password" type="password" autocomplete="current-password" required {{if .User}}autofocus{{end}}>
     </div>
-    <button type="submit" class="primary">Sign in</button>
+    <button type="submit" class="primary">{{template "i-lock"}}Sign in</button>
   </form>
+  <p class="foot">HGApps · MySQL test app · pod <code>{{$.Pod}}</code></p>
 </div>
 {{end}}{{end}}

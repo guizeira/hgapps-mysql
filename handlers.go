@@ -29,9 +29,10 @@ func fmtDate(t *time.Time) string {
 type pages map[string]*template.Template
 
 var funcs = template.FuncMap{
-	"date": fmtDate,
-	"ts":   func(t time.Time) string { return t.UTC().Format("2006-01-02 15:04:05") },
-	"add":  func(a, b int) int { return a + b },
+	"date":     fmtDate,
+	"ts":       func(t time.Time) string { return t.UTC().Format("2006-01-02 15:04:05") },
+	"add":      func(a, b int) int { return a + b },
+	"initials": initials,
 	"pct": func(a, b int64) int64 {
 		if b == 0 {
 			return 0
@@ -58,12 +59,26 @@ type view struct {
 	States   []string
 	Data     any
 	Bare     bool // no navigation (login page)
-	LoggedIn bool // shows the sign-out button
+	LoggedIn bool // shows the user and the sign-out button
+	User     string
+}
+
+// initials returns up to two uppercase letters for an avatar ("Ana Lima" -> "AL").
+func initials(name string) string {
+	f := strings.Fields(name)
+	if len(f) == 0 {
+		return "?"
+	}
+	out := []rune{[]rune(f[0])[0]}
+	if len(f) > 1 {
+		out = append(out, []rune(f[len(f)-1])[0])
+	}
+	return strings.ToUpper(string(out))
 }
 
 func (a *app) render(w http.ResponseWriter, r *http.Request, code int, page string, v view) {
 	v.Pod, v.Plans, v.States = a.hostname, plans, states
-	v.LoggedIn = !v.Bare && a.loggedIn(r)
+	v.LoggedIn, v.User = !v.Bare && a.loggedIn(r), a.authUser
 	if v.Flash == "" {
 		v.Flash = r.URL.Query().Get("msg")
 	}
