@@ -56,8 +56,8 @@ func loadSettings() (dbSettings, error) {
 				s.User = u.User.Username()
 				s.Password, _ = u.User.Password()
 			}
-			if m := strings.ToLower(u.Query().Get("ssl-mode")); m == "disabled" && s.TLSMode == "" {
-				s.TLSMode = "disabled"
+			if s.TLSMode == "" {
+				s.TLSMode = tlsModeFromSSLMode(u.Query().Get("ssl-mode"))
 			}
 		}
 	}
@@ -71,6 +71,21 @@ func loadSettings() (dbSettings, error) {
 		return s, errors.New("database not configured: set DATABASE_HOST/NAME/USERNAME/PASSWORD (or DATABASE_URL)")
 	}
 	return s, nil
+}
+
+// tlsModeFromSSLMode maps a MySQL ssl-mode (DISABLED, PREFERRED, REQUIRED,
+// VERIFY_CA, VERIFY_IDENTITY) to DB_TLS_MODE; empty means the default.
+func tlsModeFromSSLMode(m string) string {
+	switch strings.ToLower(strings.ReplaceAll(m, "_", "-")) {
+	case "disabled":
+		return "disabled"
+	case "verify-ca":
+		return "verify-ca"
+	case "verify-identity":
+		return "verify-identity"
+	default: // preferred and required both encrypt here
+		return ""
+	}
 }
 
 func (s dbSettings) tlsConfig() (*tls.Config, error) {
@@ -127,6 +142,11 @@ func openDB(s dbSettings) (*sql.DB, error) {
 	cfg.Timeout = 5 * time.Second
 	cfg.ReadTimeout = 30 * time.Second
 	cfg.WriteTimeout = 30 * time.Second
+	// TIMESTAMP columns come back in the session time zone; pin it to UTC so
+	// ParseTime with Loc=UTC is right whatever the server default is.
+	cfg.Params = map[string]string{"time_zone": "'+00:00'"}
+	// RowsAffected counts matched rows, so an UPDATE with no change is not "not found".
+	cfg.ClientFoundRows = true
 	tlsCfg, err := s.tlsConfig()
 	if err != nil {
 		return nil, err
@@ -169,27 +189,42 @@ var migrations = []string{
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`,
 }
 
+// migrateLock serializes migrations across replicas starting together.
+const migrateLock = "hgapps_mysql_migrate"
+
 func migrate(ctx context.Context, db *sql.DB) error {
-	if _, err := db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations (
+	// GET_LOCK is per session, so hold one connection for the whole run.
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	var got sql.NullInt64
+	if err := conn.QueryRowContext(ctx, "SELECT GET_LOCK(?, 30)", migrateLock).Scan(&got); err != nil {
+		return err
+	}
+	if !got.Valid || got.Int64 != 1 {
+		return errors.New("timed out waiting for the migration lock")
+	}
+	defer conn.ExecContext(context.Background(), "DO RELEASE_LOCK(?)", migrateLock) //nolint:errcheck
+
+	if _, err := conn.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations (
   version INT NOT NULL PRIMARY KEY,
   applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB`); err != nil {
 		return err
 	}
-	for i, stmt := range migrations {
+	var current int
+	if err := conn.QueryRowContext(ctx, "SELECT COALESCE(MAX(version), 0) FROM schema_migrations").Scan(&current); err != nil {
+		return err
+	}
+	for i := current; i < len(migrations); i++ {
 		version := i + 1
-		var n int
-		if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM schema_migrations WHERE version = ?", version).Scan(&n); err != nil {
-			return err
-		}
-		if n > 0 {
-			continue
-		}
-		if _, err := db.ExecContext(ctx, stmt); err != nil {
+		// DDL commits implicitly in MySQL, so keep each statement idempotent.
+		if _, err := conn.ExecContext(ctx, migrations[i]); err != nil {
 			return fmt.Errorf("migration %d: %w", version, err)
 		}
-		// INSERT IGNORE: two replicas starting together may race here.
-		if _, err := db.ExecContext(ctx, "INSERT IGNORE INTO schema_migrations (version) VALUES (?)", version); err != nil {
+		if _, err := conn.ExecContext(ctx, "INSERT INTO schema_migrations (version) VALUES (?)", version); err != nil {
 			return err
 		}
 		log.Printf("migration %d applied", version)
@@ -197,20 +232,25 @@ func migrate(ctx context.Context, db *sql.DB) error {
 	return nil
 }
 
-// migrateWithRetry keeps trying while the database is unreachable.
-func migrateWithRetry(db *sql.DB) error {
-	var err error
-	for attempt := 1; attempt <= 10; attempt++ {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		err = migrate(ctx, db)
+// migrateWithRetry keeps trying (backoff capped at 30s) until it succeeds or
+// ctx is cancelled; the pod stays not-ready meanwhile.
+func migrateWithRetry(ctx context.Context, db *sql.DB) error {
+	backoff := time.Second
+	for attempt := 1; ; attempt++ {
+		runCtx, cancel := context.WithTimeout(ctx, time.Minute)
+		err := migrate(runCtx, db)
 		cancel()
 		if err == nil {
 			return nil
 		}
-		log.Printf("migrate attempt %d: %v", attempt, err)
-		time.Sleep(time.Duration(attempt) * time.Second)
+		log.Printf("migrate attempt %d: %v (retry in %s)", attempt, err, backoff)
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(backoff):
+		}
+		backoff = min(backoff*2, 30*time.Second)
 	}
-	return err
 }
 
 func isDuplicate(err error) bool {

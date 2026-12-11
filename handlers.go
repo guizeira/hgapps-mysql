@@ -86,10 +86,15 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
+var errSchemaPending = errors.New("database schema is not ready yet (migrations pending, see logs)")
+
 // ready reports whether the database is usable; pages show the error otherwise.
 func (a *app) ready() error {
 	if a.dbErr != nil {
 		return a.dbErr
+	}
+	if !a.schemaOK.Load() {
+		return errSchemaPending
 	}
 	return nil
 }
@@ -124,10 +129,17 @@ func (a *app) routes() http.Handler {
 	return logRequests(a.protect(mux))
 }
 
-// protect applies optional basic auth and a same-origin check on writes.
+func isProbe(r *http.Request) bool { return r.URL.Path == "/healthz" || r.URL.Path == "/readyz" }
+
+// protect applies security headers, optional basic auth and a same-origin
+// check on writes.
 func (a *app) protect(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/healthz" || r.URL.Path == "/readyz" {
+		h := w.Header()
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "same-origin")
+		h.Set("Content-Security-Policy", "frame-ancestors 'none'")
+		if isProbe(r) {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -140,25 +152,57 @@ func (a *app) protect(next http.Handler) http.Handler {
 				return
 			}
 		}
-		if r.Method != http.MethodGet && r.Method != http.MethodHead {
-			if o := r.Header.Get("Origin"); o != "" {
-				if u, err := url.Parse(o); err != nil || u.Host != r.Host {
-					http.Error(w, "cross-origin request blocked", http.StatusForbidden)
-					return
-				}
-			}
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && crossOrigin(r) {
+			http.Error(w, "cross-origin request blocked", http.StatusForbidden)
+			return
 		}
 		next.ServeHTTP(w, r)
 	})
 }
 
+// crossOrigin uses Sec-Fetch-Site when the browser sends it, else Origin.
+// Requests with neither (curl, API clients) are allowed.
+func crossOrigin(r *http.Request) bool {
+	switch r.Header.Get("Sec-Fetch-Site") {
+	case "same-origin", "none":
+		return false
+	case "same-site", "cross-site":
+		return true
+	}
+	if o := r.Header.Get("Origin"); o != "" {
+		u, err := url.Parse(o)
+		return err != nil || u.Host != r.Host
+	}
+	return false
+}
+
+type statusRecorder struct {
+	http.ResponseWriter
+	code int
+}
+
+func (s *statusRecorder) WriteHeader(code int) {
+	s.code = code
+	s.ResponseWriter.WriteHeader(code)
+}
+
+// Flush keeps streaming (CSV export) working through the wrapper.
+func (s *statusRecorder) Flush() {
+	if f, ok := s.ResponseWriter.(http.Flusher); ok {
+		f.Flush()
+	}
+}
+
 func logRequests(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		start := time.Now()
-		next.ServeHTTP(w, r)
-		if r.URL.Path != "/healthz" && r.URL.Path != "/readyz" {
-			log.Printf("%s %s %s", r.Method, r.URL.Path, time.Since(start).Round(time.Millisecond))
+		if isProbe(r) {
+			next.ServeHTTP(w, r)
+			return
 		}
+		start := time.Now()
+		rec := &statusRecorder{ResponseWriter: w, code: http.StatusOK}
+		next.ServeHTTP(rec, r)
+		log.Printf("%s %s %d %s", r.Method, r.URL.Path, rec.code, time.Since(start).Round(time.Millisecond))
 	})
 }
 
@@ -405,7 +449,7 @@ func (a *app) exportCSV(w http.ResponseWriter, r *http.Request) {
 	cw := csv.NewWriter(w)
 	_ = cw.Write([]string{"id", "name", "email", "phone", "birth_date", "city", "state", "plan", "active", "notes", "created_by_pod", "created_at", "updated_at"})
 	err := a.store.each(r.Context(), queryFrom(r), func(c customer) error {
-		return cw.Write([]string{strconv.FormatInt(c.ID, 10), csvSafe(c.Name), c.Email, csvSafe(c.Phone), fmtDate(c.BirthDate),
+		return cw.Write([]string{strconv.FormatInt(c.ID, 10), csvSafe(c.Name), csvSafe(c.Email), csvSafe(c.Phone), fmtDate(c.BirthDate),
 			csvSafe(c.City), c.State, c.Plan, strconv.FormatBool(c.Active), csvSafe(c.Notes), c.CreatedByPod,
 			c.CreatedAt.UTC().Format(time.RFC3339), c.UpdatedAt.UTC().Format(time.RFC3339)})
 	})
@@ -484,8 +528,9 @@ type dbInfo struct {
 
 func (a *app) info(ctx context.Context) dbInfo {
 	i := dbInfo{Host: a.settings.Host, Port: a.settings.Port, Database: a.settings.Name, User: a.settings.User, TLSMode: a.settings.TLSMode}
-	if err := a.ready(); err != nil {
-		i.Error = err.Error()
+	// Only the connection is needed here, so the page works while migrations are pending.
+	if a.dbErr != nil {
+		i.Error = a.dbErr.Error()
 		return i
 	}
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
@@ -596,8 +641,17 @@ func (a *app) apiCreate(w http.ResponseWriter, r *http.Request) {
 		apiError(w, http.StatusServiceUnavailable, err.Error(), nil)
 		return
 	}
-	c, _ := a.store.get(r.Context(), id)
-	writeJSON(w, http.StatusCreated, c)
+	a.writeCustomer(w, r, http.StatusCreated, id)
+}
+
+// writeCustomer answers with the stored row, so the client sees server-set fields.
+func (a *app) writeCustomer(w http.ResponseWriter, r *http.Request, code int, id int64) {
+	c, err := a.store.get(r.Context(), id)
+	if err != nil {
+		apiError(w, http.StatusServiceUnavailable, err.Error(), nil)
+		return
+	}
+	writeJSON(w, code, c)
 }
 
 func (a *app) apiGet(w http.ResponseWriter, r *http.Request) {
@@ -651,8 +705,7 @@ func (a *app) apiUpdate(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		apiError(w, http.StatusServiceUnavailable, err.Error(), nil)
 	default:
-		c, _ := a.store.get(r.Context(), id)
-		writeJSON(w, http.StatusOK, c)
+		a.writeCustomer(w, r, http.StatusOK, id)
 	}
 }
 

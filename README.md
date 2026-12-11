@@ -22,7 +22,7 @@ unique constraints, transactions and TLS the way a real tenant app would.
 | `POST` | `/api/customers` | `{"name","email","phone","birth_date":"YYYY-MM-DD","city","state","plan","active","notes"}`; 409 on duplicate e-mail, 422 on validation. |
 | `GET` / `PUT` / `DELETE` | `/api/customers/{id}` | |
 | `GET` | `/api/db` | Database status as JSON. |
-| `GET` | `/healthz`, `/readyz` | Liveness (no DB) / readiness (DB ping). |
+| `GET` | `/healthz`, `/readyz` | Liveness (no DB) / readiness (DB ping and schema migrated). |
 
 ```sh
 curl -s -XPOST https://<app>/api/customers -H 'content-type: application/json' \
@@ -35,14 +35,16 @@ curl -s -XPOST https://<app>/api/customers -H 'content-type: application/json' \
 |---|---|
 | `PORT` | Injected by the platform (default `8080`). |
 | `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | Injected when a MySQL database is bound. `DB_*` / `MYSQL_*` aliases also work. |
-| `DATABASE_URL` | Fallback when `DATABASE_HOST` is empty (`mysql://user:pass@host:port/db?ssl-mode=REQUIRED`). |
+| `DATABASE_URL` | Fallback when `DATABASE_HOST` is empty (`mysql://user:pass@host:port/db?ssl-mode=REQUIRED`). `ssl-mode` maps to `DB_TLS_MODE` unless that is set. |
 | `DB_TLS_MODE` | `required` (default: encrypted, server cert not verified), `verify-ca`, `verify-identity`, `disabled`. |
 | `DB_CA_FILE` | CA PEM for `verify-ca` / `verify-identity`. |
 | `APP_USER`, `APP_PASSWORD` | Optional basic auth (user defaults to `admin`). Empty password = open to anyone with the URL. Probes stay open. |
 
 Schema changes are versioned in `db.go` (`schema_migrations`) and applied on
-start; the user needs `CREATE` on its database. Cross-origin form posts are
-rejected.
+start under a `GET_LOCK`, so replicas starting together do not race; the user
+needs `CREATE` on its database. Migrations retry until they succeed and
+`/readyz` stays 503 meanwhile. Sessions use `time_zone = '+00:00'`.
+Cross-origin writes are rejected (`Sec-Fetch-Site`, then `Origin`).
 
 ## Build
 
@@ -52,6 +54,8 @@ Health path for the platform: `/healthz`.
 ## Local test
 
 ```sh
+go test -race ./...          # unit tests, no database needed
+
 docker compose up --build   # MySQL 8.4 with TLS enforced + app on :18080
 open http://localhost:18080
 docker compose down -v

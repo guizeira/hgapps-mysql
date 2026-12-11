@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync/atomic"
 	"syscall"
 	"time"
 )
@@ -20,6 +21,7 @@ type app struct {
 	store    *store
 	settings dbSettings
 	dbErr    error
+	schemaOK atomic.Bool // set once migrations are applied
 	hostname string
 	authUser string
 	authPass string
@@ -39,6 +41,9 @@ func main() {
 		log.Printf("APP_PASSWORD is empty: the app is open to anyone who has the URL")
 	}
 
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
 	a.settings, a.dbErr = loadSettings()
 	if a.dbErr == nil {
 		a.db, a.dbErr = openDB(a.settings)
@@ -46,12 +51,14 @@ func main() {
 	if a.dbErr == nil {
 		a.store = &store{db: a.db, pod: host}
 		log.Printf("database %s:%s/%s user=%s tls=%s", a.settings.Host, a.settings.Port, a.settings.Name, a.settings.User, a.settings.TLSMode)
-		// Migrate in the background so the HTTP probes answer meanwhile.
+		// Migrate in the background so the probes answer meanwhile; /readyz
+		// stays 503 until the schema is in place.
 		go func() {
-			if err := migrateWithRetry(a.db); err != nil {
-				log.Printf("migration failed: %v", err)
+			if err := migrateWithRetry(ctx, a.db); err != nil {
+				log.Printf("migration stopped: %v", err)
 				return
 			}
+			a.schemaOK.Store(true)
 			log.Printf("schema ready")
 		}()
 	} else {
@@ -62,7 +69,14 @@ func main() {
 	if port == "" {
 		port = "8080"
 	}
-	srv := &http.Server{Addr: ":" + port, Handler: a.routes(), ReadHeaderTimeout: 5 * time.Second}
+	// No WriteTimeout: CSV export and seed can legitimately take minutes.
+	srv := &http.Server{
+		Addr:              ":" + port,
+		Handler:           a.routes(),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		IdleTimeout:       2 * time.Minute,
+	}
 	go func() {
 		log.Printf("listening on :%s", port)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
@@ -70,12 +84,11 @@ func main() {
 		}
 	}()
 
-	stop := make(chan os.Signal, 1)
-	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
-	<-stop
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	<-ctx.Done()
+	log.Printf("shutting down")
+	shutCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	_ = srv.Shutdown(ctx)
+	_ = srv.Shutdown(shutCtx)
 	if a.db != nil {
 		_ = a.db.Close()
 	}
