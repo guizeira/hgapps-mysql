@@ -1,92 +1,109 @@
 {{define "content"}}{{with .Data}}
 <div class="page-head">
-  <div>{{if .ID}}<h1>{{if .Customer}}{{.Customer.Name}}{{else}}Customer #{{.ID}}{{end}}</h1><p>Customer #{{.ID}}</p>{{else}}<h1>New customer</h1><p>Fill in the details to register a customer.</p>{{end}}</div>
-  <div class="actions"><a class="btn" href="/customers">{{template "i-arrow-left"}}Back to list</a></div>
+  <div>
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/customers">Customers</a>{{template "i-chevron-right"}}<span>{{if .ID}}#{{.ID}}{{else}}New{{end}}</span></nav>
+    {{if .ID}}<h1>{{if .Customer}}{{.Customer.Name}}{{else}}Customer #{{.ID}}{{end}}</h1>{{else}}<h1>New customer</h1><p>Register a customer in the registry.</p>{{end}}
+  </div>
 </div>
 
 <div class="{{if .Customer}}split{{end}}">
-<form method="post" action="{{if .ID}}/customers/{{.ID}}{{else}}/customers{{end}}" class="card" novalidate>
-  <div class="card-head"><div><h2>Customer details</h2><span class="sub">Fields marked with * are required.</span></div></div>
-  <div class="card-body">
-  <div class="grid">
-    <div class="full{{with index .Errors "name"}} invalid{{end}}">
-      <label for="name">Full name *</label>
-      <input id="name" name="name" value="{{.Input.Name}}" maxlength="120" required {{if not .ID}}autofocus{{end}}>
-      {{with index .Errors "name"}}<div class="field-error">{{.}}</div>{{end}}
-    </div>
-    <div class="{{with index .Errors "email"}}invalid{{end}}">
-      <label for="email">E-mail *</label>
-      <input id="email" name="email" type="email" value="{{.Input.Email}}" maxlength="190" required>
-      {{with index .Errors "email"}}<div class="field-error">{{.}}</div>{{end}}
-    </div>
-    <div class="{{with index .Errors "phone"}}invalid{{end}}">
-      <label for="phone">Phone</label>
-      <input id="phone" name="phone" value="{{.Input.Phone}}" maxlength="30" placeholder="+55 (11) 91234-5678">
-      {{with index .Errors "phone"}}<div class="field-error">{{.}}</div>{{end}}
-    </div>
-    <div class="{{with index .Errors "birth_date"}}invalid{{end}}">
-      <label for="birth_date">Birth date</label>
-      <input id="birth_date" name="birth_date" type="date" value="{{.Input.BirthDate}}">
-      {{with index .Errors "birth_date"}}<div class="field-error">{{.}}</div>{{end}}
-    </div>
-    <div class="{{with index .Errors "city"}}invalid{{end}}">
-      <label for="city">City</label>
-      <input id="city" name="city" value="{{.Input.City}}" maxlength="80">
-      {{with index .Errors "city"}}<div class="field-error">{{.}}</div>{{end}}
-    </div>
-    <div class="{{with index .Errors "state"}}invalid{{end}}">
-      <label for="state">State</label>
-      <select id="state" name="state"><option value="">—</option>
-      {{$s := .Input.State}}{{range $.States}}<option{{if eq . $s}} selected{{end}}>{{.}}</option>{{end}}</select>
-      {{with index .Errors "state"}}<div class="field-error">{{.}}</div>{{end}}
-    </div>
-    <div class="{{with index .Errors "plan"}}invalid{{end}}">
-      <label for="plan">Plan</label>
-      <select id="plan" name="plan">
-      {{$p := .Input.Plan}}{{range $.Plans}}<option{{if eq . $p}} selected{{end}}>{{.}}</option>{{end}}</select>
-      {{with index .Errors "plan"}}<div class="field-error">{{.}}</div>{{end}}
-    </div>
-    <div class="full{{with index .Errors "notes"}} invalid{{end}}">
-      <label for="notes">Notes</label>
-      <textarea id="notes" name="notes" rows="4" maxlength="2000">{{.Input.Notes}}</textarea>
-      {{with index .Errors "notes"}}<div class="field-error">{{.}}</div>{{end}}
-    </div>
-    <div class="full">
-      <label class="check"><input type="checkbox" name="active"{{if .Input.Active}} checked{{end}}> Active customer</label>
+<form method="post" action="{{if .ID}}/customers/{{.ID}}{{else}}/customers{{end}}" class="panel" novalidate>
+  <div class="form-section">
+    <div><h2>Profile</h2><p>Who the customer is and how to reach them.</p></div>
+    <div class="fields">
+      <div class="field full{{with index .Errors "name"}} invalid{{end}}">
+        <label for="name">Full name</label>
+        <input class="input" id="name" name="name" value="{{.Input.Name}}" maxlength="120" required autocomplete="off"{{if not .ID}} autofocus{{end}}{{with index .Errors "name"}} aria-invalid="true" aria-describedby="name-err"{{end}}>
+        {{with index .Errors "name"}}<div class="field-error" id="name-err">{{template "i-alert"}}{{.}}</div>{{end}}
+      </div>
+      <div class="field full{{with index .Errors "email"}} invalid{{end}}">
+        <label for="email">E-mail</label>
+        <input class="input" id="email" name="email" type="email" value="{{.Input.Email}}" maxlength="190" required autocomplete="off" placeholder="name@example.com"{{with index .Errors "email"}} aria-invalid="true" aria-describedby="email-err"{{end}}>
+        {{with index .Errors "email"}}<div class="field-error" id="email-err">{{template "i-alert"}}{{.}}</div>{{else}}<span class="hint">Must be unique across the registry.</span>{{end}}
+      </div>
+      <div class="field{{with index .Errors "phone"}} invalid{{end}}">
+        <label for="phone">Phone <span class="opt">(optional)</span></label>
+        <input class="input" id="phone" name="phone" type="tel" value="{{.Input.Phone}}" maxlength="30" placeholder="+55 (11) 91234-5678"{{with index .Errors "phone"}} aria-invalid="true" aria-describedby="phone-err"{{end}}>
+        {{with index .Errors "phone"}}<div class="field-error" id="phone-err">{{template "i-alert"}}{{.}}</div>{{end}}
+      </div>
+      <div class="field{{with index .Errors "birth_date"}} invalid{{end}}">
+        <label for="birth_date">Birth date <span class="opt">(optional)</span></label>
+        <input class="input" id="birth_date" name="birth_date" type="date" value="{{.Input.BirthDate}}"{{with index .Errors "birth_date"}} aria-invalid="true" aria-describedby="birth-err"{{end}}>
+        {{with index .Errors "birth_date"}}<div class="field-error" id="birth-err">{{template "i-alert"}}{{.}}</div>{{end}}
+      </div>
     </div>
   </div>
+
+  <div class="form-section">
+    <div><h2>Location</h2><p>Used for filtering and regional reports.</p></div>
+    <div class="fields">
+      <div class="field{{with index .Errors "city"}} invalid{{end}}">
+        <label for="city">City <span class="opt">(optional)</span></label>
+        <input class="input" id="city" name="city" value="{{.Input.City}}" maxlength="80"{{with index .Errors "city"}} aria-invalid="true"{{end}}>
+        {{with index .Errors "city"}}<div class="field-error">{{template "i-alert"}}{{.}}</div>{{end}}
+      </div>
+      <div class="field{{with index .Errors "state"}} invalid{{end}}">
+        <label for="state">State <span class="opt">(optional)</span></label>
+        <select class="select" id="state" name="state"><option value="">Not set</option>
+        {{$s := .Input.State}}{{range $.States}}<option{{if eq . $s}} selected{{end}}>{{.}}</option>{{end}}</select>
+        {{with index .Errors "state"}}<div class="field-error">{{template "i-alert"}}{{.}}</div>{{end}}
+      </div>
+    </div>
   </div>
-  <div class="card-foot" style="justify-content:flex-end">
-    <a class="btn" href="/customers">Cancel</a>
-    <button class="primary">{{if .ID}}Save changes{{else}}{{template "i-plus"}}Create customer{{end}}</button>
+
+  <div class="form-section">
+    <div><h2>Account</h2><p>Subscription plan and access.</p></div>
+    <div class="fields">
+      <fieldset class="field full{{with index .Errors "plan"}} invalid{{end}}" style="border:0;padding:0;margin:0">
+        <legend class="label" style="margin-bottom:6px">Plan</legend>
+        <div class="choices">{{$p := .Input.Plan}}{{range $.Plans}}
+          <label class="choice"><input type="radio" name="plan" value="{{.}}"{{if eq . $p}} checked{{end}}><b><i class="sw p-{{.}}"></i>{{.}}</b></label>{{end}}
+        </div>
+        {{with index .Errors "plan"}}<div class="field-error">{{template "i-alert"}}{{.}}</div>{{end}}
+      </fieldset>
+      <div class="field full">
+        <label class="switch"><input type="checkbox" name="active" role="switch"{{if .Input.Active}} checked{{end}}><span><b>Active customer</b><small>Inactive customers stay in the registry but are counted apart.</small></span></label>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div><h2>Notes</h2><p>Internal, never shown to the customer.</p></div>
+    <div class="fields">
+      <div class="field full{{with index .Errors "notes"}} invalid{{end}}">
+        <label for="notes" class="sr-only">Notes</label>
+        <textarea class="textarea" id="notes" name="notes" rows="4" maxlength="2000" placeholder="Anything worth remembering about this customer">{{.Input.Notes}}</textarea>
+        {{with index .Errors "notes"}}<div class="field-error">{{template "i-alert"}}{{.}}</div>{{else}}<span class="hint">Up to 2000 characters.</span>{{end}}
+      </div>
+    </div>
+  </div>
+
+  <div class="panel-foot end">
+    <a class="btn btn-ghost" href="/customers">Cancel</a>
+    <button class="btn btn-primary">{{template "i-spin"}}{{if .ID}}Save changes{{else}}Create customer{{end}}</button>
   </div>
 </form>
 
 {{if .Customer}}
 <aside>
-  <div class="card">
-    <div class="card-body" style="text-align:center">
-      <span class="avatar" style="width:64px;height:64px;font-size:1.2rem;margin:0 auto .7rem">{{initials .Customer.Name}}</span>
-      <strong>{{.Customer.Name}}</strong>
-      <div class="muted ellip" style="font-size:.85rem;margin-bottom:.6rem">{{.Customer.Email}}</div>
-      <span class="pill plan-{{.Customer.Plan}}">{{.Customer.Plan}}</span>
-      {{if .Customer.Active}}<span class="pill on"><span class="dot"></span>Active</span>{{else}}<span class="pill off"><span class="dot"></span>Inactive</span>{{end}}
-    </div>
-    <table class="kv">
-      <tr><th>Created</th><td>{{ts .Customer.CreatedAt}} UTC</td></tr>
-      <tr><th>Created by</th><td><code>{{.Customer.CreatedByPod}}</code></td></tr>
-      <tr><th>Updated</th><td>{{ts .Customer.UpdatedAt}} UTC</td></tr>
-      <tr><th>JSON</th><td><a href="/api/customers/{{.ID}}">/api/customers/{{.ID}}</a></td></tr>
-    </table>
+  <div class="panel">
+    <div class="profile"><span class="avatar lg" style="--h:{{hue .Customer.Name}}" aria-hidden="true">{{initials .Customer.Name}}</span>
+      <div><b>{{.Customer.Name}}</b><small title="{{.Customer.Email}}">{{.Customer.Email}}</small></div></div>
+    <div class="tags"><span class="badge"><i class="sw p-{{.Customer.Plan}}"></i>{{.Customer.Plan}}</span>
+      <span class="badge">{{if .Customer.Active}}<span class="status on">Active</span>{{else}}<span class="status">Inactive</span>{{end}}</span></div>
+    <dl class="dl compact" style="border-top:1px solid var(--border)">
+      <dt>ID</dt><dd class="num">#{{.Customer.ID}}</dd>
+      <dt>Created</dt><dd class="num" title="{{ts .Customer.CreatedAt}} UTC">{{day .Customer.CreatedAt}} <span class="muted">{{clock .Customer.CreatedAt}}</span></dd>
+      <dt>Updated</dt><dd class="num" title="{{ts .Customer.UpdatedAt}} UTC">{{day .Customer.UpdatedAt}} <span class="muted">{{clock .Customer.UpdatedAt}}</span></dd>
+      <dt>Created by</dt><dd><code>{{.Customer.CreatedByPod}}</code></dd>
+      <dt>API</dt><dd><a href="/api/customers/{{.ID}}" target="_blank" rel="noopener">View JSON</a></dd>
+    </dl>
   </div>
-  <div class="card">
-    <div class="card-body">
-      <h2>Danger zone</h2>
-      <p class="muted" style="margin-top:0;font-size:.85rem">Deleting a customer cannot be undone.</p>
-      <form method="post" action="/customers/{{.ID}}/delete" onsubmit="return confirm('Delete this customer?')">
-        <button class="danger">{{template "i-trash"}}Delete customer</button>
-      </form>
-    </div>
+  <div class="panel danger-zone">
+    <div><b>Delete customer</b><p>Removes the record permanently. This cannot be undone.</p></div>
+    <form method="post" action="/customers/{{.ID}}/delete" data-confirm="{{.Customer.Name}} will be removed from the registry. This cannot be undone." data-confirm-title="Delete this customer?" data-confirm-action="Delete customer">
+      <button class="btn btn-sm btn-danger-outline">{{template "i-trash"}}{{template "i-spin"}}Delete customer</button>
+    </form>
   </div>
 </aside>
 {{end}}

@@ -1,88 +1,97 @@
 {{define "content"}}
 <div class="page-head">
-  <div><h1>Customers</h1><p>Manage the customer base stored in the MySQL cluster.</p></div>
+  <div><h1>Customers</h1><p>Customer base stored in the MySQL cluster.</p></div>
   <div class="actions">
-    {{with .Data}}<a class="btn" href="{{.CSVURL}}">{{template "i-download"}}Export CSV</a>{{end}}
-    <a class="btn primary" href="/customers/new">{{template "i-plus"}}New customer</a>
+    {{with .Data}}<a class="btn" href="{{.CSVURL}}" title="Export the filtered list as CSV">{{template "i-download"}}<span class="btn-label">Export CSV</span></a>{{end}}
+    <a class="btn btn-primary hide-sm" href="/customers/new">{{template "i-plus"}}New customer<kbd class="kbd-hint">N</kbd></a>
   </div>
 </div>
 {{with .Data}}
-<div class="kpis">
-  <div class="kpi"><div class="ico blue">{{template "i-users"}}</div><div class="grow">
-    <div class="l">Total customers</div><div class="v">{{.Stats.Total}}</div><div class="s">in the registry</div></div></div>
-  <div class="kpi"><div class="ico green">{{template "i-user-check"}}</div><div class="grow">
-    <div class="l">Active</div><div class="v">{{.Stats.Active}}</div><div class="s">{{pct .Stats.Active .Stats.Total}}% of total</div></div></div>
-  <div class="kpi"><div class="ico amber">{{template "i-clock"}}</div><div class="grow">
-    <div class="l">New in the last hour</div><div class="v">{{.Stats.LastHour}}</div><div class="s">rolling 60 minutes</div></div></div>
-  <div class="kpi"><div class="ico violet">{{template "i-layers"}}</div><div class="grow">
-    <div class="l">By plan</div>
-    <div class="planbar">{{range .Stats.ByPlan}}<span class="c-{{.Key}}" style="width:{{pct .Count $.Data.Stats.Total}}%" title="{{.Key}}: {{.Count}}"></span>{{end}}</div>
-    <div class="legend">{{range .Stats.ByPlan}}<span><i class="c-{{.Key}}"></i>{{.Key}} {{.Count}}</span>{{else}}<span>no data yet</span>{{end}}</div>
-  </div></div>
-</div>
-
-<div class="card">
-  <div class="card-body">
-    <form method="get" action="/customers" class="row">
-      <div class="search" style="flex:1 1 280px"><label for="q">Search</label>
-        {{template "i-search"}}<input id="q" name="q" value="{{.Query.Search}}" placeholder="Name, e-mail, city or phone"></div>
-      <div style="min-width:120px"><label for="state">State</label>
-        <select id="state" name="state"><option value="">All states</option>
-        {{$s := .Query.State}}{{range $.States}}<option{{if eq . $s}} selected{{end}}>{{.}}</option>{{end}}</select></div>
-      <div style="min-width:140px"><label for="plan">Plan</label>
-        <select id="plan" name="plan"><option value="">All plans</option>
-        {{$p := .Query.Plan}}{{range $.Plans}}<option{{if eq . $p}} selected{{end}}>{{.}}</option>{{end}}</select></div>
-      <button class="primary">{{template "i-search"}}Search</button>
-      {{if .Filtered}}<a class="btn" href="/customers">Clear filters</a>{{end}}
-    </form>
+<dl class="stats">
+  <div class="stat"><dt>Total customers</dt><dd>{{.Stats.Total}}</dd><div class="sub">in the registry</div></div>
+  <div class="stat"><dt>Active</dt><dd>{{.Stats.Active}}{{if .Stats.Total}}<small>{{pct .Stats.Active .Stats.Total}}%</small>{{end}}</dd><div class="sub">of all customers</div></div>
+  <div class="stat"><dt>New in the last hour</dt><dd>{{.Stats.LastHour}}</dd><div class="sub">rolling 60 minutes</div></div>
+  <div class="stat"><dt>Plan mix</dt>
+    <div class="bar" role="img" aria-label="Customers by plan">{{range .Stats.ByPlan}}<span class="p-{{.Key}}" style="flex:{{.Count}}" title="{{.Key}}: {{.Count}}"></span>{{end}}</div>
+    <div class="legend">{{range .Stats.ByPlan}}<span><i class="sw p-{{.Key}}"></i>{{.Key}} <b>{{.Count}}</b></span>{{else}}<span style="text-transform:none">No data yet</span>{{end}}</div>
   </div>
-</div>
+</dl>
 
-<div class="card">
-  <div class="card-head">
-    <h2>{{.Result.Total}} customer(s){{if .Filtered}} <span class="sub">matching filters</span>{{end}}</h2>
-    <span class="sub">Query took {{.Elapsed}}</span>
-  </div>
+<section class="panel" aria-label="Customer list">
+  <form method="get" action="/customers" class="toolbar" role="search">
+    <div class="with-icon grow">{{template "i-search"}}
+      <label for="q" class="sr-only">Search customers</label>
+      <input class="input sm" id="q" name="q" type="search" value="{{.Query.Search}}" placeholder="Search name, e-mail, city or phone" autocomplete="off">
+      {{if not .Query.Search}}<kbd class="kbd-hint">/</kbd>{{end}}
+    </div>
+    <label for="f-state" class="sr-only">State</label>
+    <select class="select sm" id="f-state" name="state" data-autosubmit><option value="">All states</option>
+      {{$s := .Query.State}}{{range $.States}}<option{{if eq . $s}} selected{{end}}>{{.}}</option>{{end}}</select>
+    <label for="f-plan" class="sr-only">Plan</label>
+    <select class="select sm" id="f-plan" name="plan" data-autosubmit><option value="">All plans</option>
+      {{$p := .Query.Plan}}{{range $.Plans}}<option value="{{.}}"{{if eq . $p}} selected{{end}}>{{title .}}</option>{{end}}</select>
+    <button class="sr-only" tabindex="-1">Search</button>
+    {{if .Filtered}}<a class="btn btn-ghost btn-sm" href="/customers">{{template "i-x"}}Clear</a>{{end}}
+    <span class="meta num">{{.Result.Total}} {{if eq .Result.Total 1}}result{{else}}results{{end}} · {{.Elapsed}}</span>
+  </form>
+
   {{if .Result.Items}}
-  <div class="table-wrap"><table>
-    <thead><tr><th>Customer</th><th>Phone</th><th>Location</th><th>Plan</th><th>Status</th><th>Created (UTC)</th></tr></thead>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">Customer</th><th scope="col" class="hide-lg">Phone</th><th scope="col" class="hide-sm">Location</th><th scope="col">Plan</th><th scope="col" class="hide-sm">Status</th><th scope="col" class="hide-md">Created <span class="muted">UTC</span></th></tr></thead>
     <tbody>
     {{range .Result.Items}}
     <tr>
-      <td><div class="person"><span class="avatar">{{initials .Name}}</span><div><a href="/customers/{{.ID}}">{{.Name}}</a> <span class="muted" style="font-size:.75rem">#{{.ID}}</span><small>{{.Email}}</small></div></div></td>
-      <td>{{if .Phone}}{{.Phone}}{{else}}<span class="muted">—</span>{{end}}</td>
-      <td>{{if .City}}{{.City}}{{if .State}}, {{.State}}{{end}}{{else if .State}}{{.State}}{{else}}<span class="muted">—</span>{{end}}</td>
-      <td><span class="pill plan-{{.Plan}}">{{.Plan}}</span></td>
-      <td>{{if .Active}}<span class="pill on"><span class="dot"></span>Active</span>{{else}}<span class="pill off"><span class="dot"></span>Inactive</span>{{end}}</td>
-      <td class="muted">{{ts .CreatedAt}}</td>
+      <td><div class="person"><span class="avatar" style="--h:{{hue .Name}}" aria-hidden="true">{{initials .Name}}</span>
+        <div><a class="row-link" href="/customers/{{.ID}}">{{.Name}}</a><span class="id">#{{.ID}}</span><small>{{.Email}}</small></div></div></td>
+      <td class="hide-lg num">{{if .Phone}}{{.Phone}}{{else}}<span class="muted">—</span>{{end}}</td>
+      <td class="hide-sm">{{if .City}}{{.City}}{{if .State}}<span class="muted">, {{.State}}</span>{{end}}{{else if .State}}{{.State}}{{else}}<span class="muted">—</span>{{end}}</td>
+      <td><span class="badge"><i class="sw p-{{.Plan}}"></i>{{.Plan}}</span></td>
+      <td class="hide-sm">{{if .Active}}<span class="status on">Active</span>{{else}}<span class="status">Inactive</span>{{end}}</td>
+      <td class="hide-md when" title="{{ts .CreatedAt}} UTC">{{day .CreatedAt}}<small>{{clock .CreatedAt}}</small></td>
     </tr>
     {{end}}
     </tbody>
   </table></div>
-  <div class="card-foot">
-    <span>Page {{.Query.Page}} of {{.Result.Pages}}</span>
-    <span class="row">
-      {{if .PrevURL}}<a class="btn" href="{{.PrevURL}}">&larr; Previous</a>{{end}}
-      {{if .NextURL}}<a class="btn" href="{{.NextURL}}">Next &rarr;</a>{{end}}
-    </span>
+  <div class="panel-foot">
+    <span class="num">Showing <b>{{.From}}–{{.To}}</b> of {{.Result.Total}}</span>
+    <nav class="pager" aria-label="Pagination">
+      <span class="hide-sm">Page {{.Query.Page}} of {{.Result.Pages}}</span>
+      {{if .PrevURL}}<a class="btn btn-sm btn-icon" href="{{.PrevURL}}" rel="prev" title="Previous page">{{template "i-chevron-left"}}<span class="sr-only">Previous page</span></a>{{else}}<span class="btn btn-sm btn-icon" aria-disabled="true">{{template "i-chevron-left"}}</span>{{end}}
+      {{if .NextURL}}<a class="btn btn-sm btn-icon" href="{{.NextURL}}" rel="next" title="Next page">{{template "i-chevron-right"}}<span class="sr-only">Next page</span></a>{{else}}<span class="btn btn-sm btn-icon" aria-disabled="true">{{template "i-chevron-right"}}</span>{{end}}
+    </nav>
+  </div>
+  {{else if .Filtered}}
+  <div class="empty">
+    <div class="ico">{{template "i-search"}}</div>
+    <h3>No customers match these filters</h3>
+    <p>Try another search term, or clear the filters to see everyone.</p>
+    <div class="actions"><a class="btn" href="/customers">{{template "i-filter-x"}}Clear filters</a></div>
   </div>
   {{else}}
-  <div class="empty">{{template "i-users"}}<div><strong>No customers found</strong></div>
-    <p>{{if .Filtered}}Try other filters.{{else}}Create the first one or generate test data below.{{end}}</p></div>
-  {{end}}
-</div>
-
-<div class="card">
-  <div class="card-head"><div><h2>Test data</h2><span class="sub">Bulk write test: inserts fake customers in one transaction. Cleanup removes only generated rows.</span></div></div>
-  <div class="card-body row" style="justify-content:space-between">
-    <form method="post" action="/seed" class="row">
-      <div style="min-width:120px"><label for="count">Quantity</label>
-        <select id="count" name="count"><option>10</option><option selected>100</option><option>1000</option><option>5000</option></select></div>
-      <button>{{template "i-zap"}}Generate fake customers</button>
-    </form>
-    <form method="post" action="/seed/delete" onsubmit="return confirm('Delete every generated customer?')">
-      <button class="danger">{{template "i-trash"}}Delete generated customers</button>
-    </form>
+  <div class="empty">
+    <div class="ico">{{template "i-users"}}</div>
+    <h3>No customers yet</h3>
+    <p>Register the first customer, or generate fake ones to exercise the database.</p>
+    <div class="actions">
+      <form method="post" action="/seed"><input type="hidden" name="count" value="100"><button class="btn">{{template "i-zap"}}{{template "i-spin"}}Generate 100</button></form>
+      <a class="btn btn-primary" href="/customers/new">{{template "i-plus"}}New customer</a>
+    </div>
   </div>
-</div>
+  {{end}}
+</section>
+
+<section class="section" aria-labelledby="td-title">
+  <div class="section-title"><h2 id="td-title">Test data</h2></div>
+  <div class="panel tool-row">
+    <form method="post" action="/seed">
+      <label for="count" class="sr-only">Quantity</label>
+      <select class="select sm" id="count" name="count"><option>10</option><option selected>100</option><option>1000</option><option>5000</option></select>
+      <button class="btn">{{template "i-zap"}}{{template "i-spin"}}Generate fake customers</button>
+    </form>
+    <form method="post" action="/seed/delete" data-confirm="Every customer created by the generator will be removed. Customers registered by hand are kept." data-confirm-title="Delete generated customers?" data-confirm-action="Delete generated">
+      <button class="btn btn-ghost">{{template "i-trash"}}{{template "i-spin"}}Delete generated</button>
+    </form>
+    <p class="hint" style="flex-basis:100%">Inserts run in one transaction (bulk write test). Cleanup removes only generated rows.</p>
+  </div>
+</section>
 {{end}}{{end}}

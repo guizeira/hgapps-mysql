@@ -1,21 +1,23 @@
 {{define "content"}}{{with .Data}}
-<div class="login">
-  <span class="mark">CR</span>
-  <h1>Customer Registry</h1>
-  <p class="sub">Sign in to your account</p>
-  <form method="post" action="/login" class="card">
-    {{if .Error}}<div class="alert error" role="alert">{{template "i-alert"}}<div>{{.Error}}</div></div>{{end}}
-    <input type="hidden" name="next" value="{{.Next}}">
-    <div class="field">
-      <label for="user">User</label>
-      <input id="user" name="user" value="{{.User}}" autocomplete="username" required {{if not .User}}autofocus{{end}}>
-    </div>
-    <div class="field">
-      <label for="password">Password</label>
-      <input id="password" name="password" type="password" autocomplete="current-password" required {{if .User}}autofocus{{end}}>
-    </div>
-    <button type="submit" class="primary">{{template "i-lock"}}Sign in</button>
-  </form>
-  <p class="foot">HGApps · MySQL test app · pod <code>{{$.Pod}}</code></p>
-</div>
+<main class="auth">
+  <div class="auth-box">
+    <span class="mark">{{template "i-logo"}}</span>
+    <h1>Sign in to Customer Registry</h1>
+    <p>HGApps · MySQL test app</p>
+    <form method="post" action="/login">
+      {{if .Error}}<div class="callout" role="alert">{{template "i-alert"}}<div><b>{{.Error}}</b></div></div>{{end}}
+      <input type="hidden" name="next" value="{{.Next}}">
+      <div class="field">
+        <label for="user">User</label>
+        <input class="input" id="user" name="user" value="{{.User}}" autocomplete="username" autocapitalize="none" spellcheck="false" required{{if not .User}} autofocus{{end}}>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input class="input" id="password" name="password" type="password" autocomplete="current-password" required{{if .User}} autofocus{{end}}>
+      </div>
+      <button type="submit" class="btn btn-primary">{{template "i-spin"}}Sign in</button>
+    </form>
+    <p class="auth-foot">Served by pod <code>{{$.Pod}}</code></p>
+  </div>
+</main>
 {{end}}{{end}}

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"html/template"
 	"log"
 	"net/http"
@@ -33,6 +34,11 @@ var funcs = template.FuncMap{
 	"ts":       func(t time.Time) string { return t.UTC().Format("2006-01-02 15:04:05") },
 	"add":      func(a, b int) int { return a + b },
 	"initials": initials,
+	"hue":      hue,
+	"day":      func(t time.Time) string { return t.UTC().Format("Jan 2, 2006") },
+	"clock":    func(t time.Time) string { return t.UTC().Format("15:04") },
+	"title":    func(s string) string { return strings.ToUpper(s[:1]) + s[1:] },
+	"uptime":   uptime,
 	"pct": func(a, b int64) int64 {
 		if b == 0 {
 			return 0
@@ -44,7 +50,8 @@ var funcs = template.FuncMap{
 func loadPages() pages {
 	p := pages{}
 	for _, name := range []string{"list", "form", "status", "login"} {
-		p[name] = template.Must(template.New("").Funcs(funcs).ParseFS(templateFS, "templates/layout.html", "templates/"+name+".html"))
+		p[name] = template.Must(template.New("").Funcs(funcs).ParseFS(templateFS,
+			"templates/layout.html", "templates/styles.html", "templates/icons.html", "templates/"+name+".html"))
 	}
 	return p
 }
@@ -54,6 +61,7 @@ type view struct {
 	Nav      string
 	Pod      string
 	Flash    string
+	FlashErr bool // the flash reports a failure (?err=)
 	Error    string
 	Plans    []string
 	States   []string
@@ -76,11 +84,40 @@ func initials(name string) string {
 	return strings.ToUpper(string(out))
 }
 
+// hue gives each name a stable avatar colour (0-359).
+func hue(name string) uint32 {
+	h := fnv.New32a()
+	h.Write([]byte(name))
+	return h.Sum32() % 360
+}
+
+// uptime turns MySQL's Uptime seconds into "3d 4h 12m".
+func uptime(s string) string {
+	n, err := strconv.ParseInt(s, 10, 64)
+	if err != nil {
+		return s
+	}
+	d, h, m := n/86400, n%86400/3600, n%3600/60
+	switch {
+	case d > 0:
+		return fmt.Sprintf("%dd %dh %dm", d, h, m)
+	case h > 0:
+		return fmt.Sprintf("%dh %dm", h, m)
+	case m > 0:
+		return fmt.Sprintf("%dm %ds", m, n%60)
+	}
+	return fmt.Sprintf("%ds", n)
+}
+
 func (a *app) render(w http.ResponseWriter, r *http.Request, code int, page string, v view) {
 	v.Pod, v.Plans, v.States = a.hostname, plans, states
 	v.LoggedIn, v.User = !v.Bare && a.loggedIn(r), a.authUser
 	if v.Flash == "" {
 		v.Flash = r.URL.Query().Get("msg")
+	}
+	if v.Flash == "" {
+		v.Flash = r.URL.Query().Get("err")
+		v.FlashErr = v.Flash != ""
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(code)
@@ -90,11 +127,20 @@ func (a *app) render(w http.ResponseWriter, r *http.Request, code int, page stri
 }
 
 func redirectMsg(w http.ResponseWriter, r *http.Request, to, msg string) {
+	redirectFlash(w, r, to, "msg", msg)
+}
+
+// redirectErr is redirectMsg for failures, so the page shows them as errors.
+func redirectErr(w http.ResponseWriter, r *http.Request, to, msg string) {
+	redirectFlash(w, r, to, "err", msg)
+}
+
+func redirectFlash(w http.ResponseWriter, r *http.Request, to, key, msg string) {
 	sep := "?"
 	if strings.Contains(to, "?") {
 		sep = "&"
 	}
-	http.Redirect(w, r, to+sep+"msg="+url.QueryEscape(msg), http.StatusSeeOther)
+	http.Redirect(w, r, to+sep+key+"="+url.QueryEscape(msg), http.StatusSeeOther)
 }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {
@@ -286,6 +332,7 @@ type listData struct {
 	PrevURL  string
 	NextURL  string
 	CSVURL   string
+	From, To int64 // 1-based range of the rows on this page
 	Elapsed  time.Duration
 	Filtered bool
 }
@@ -308,6 +355,10 @@ func (a *app) listPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d.Result = res
+	if n := len(res.Items); n > 0 {
+		d.From = int64((lq.Page-1)*lq.PerPage) + 1
+		d.To = d.From + int64(n) - 1
+	}
 	if st, err := a.store.stats(r.Context()); err == nil {
 		d.Stats = st
 	}
@@ -383,7 +434,7 @@ func (a *app) editPage(w http.ResponseWriter, r *http.Request) {
 	}
 	c, err := a.store.get(r.Context(), id)
 	if errors.Is(err, errNotFound) {
-		redirectMsg(w, r, "/customers", fmt.Sprintf("Customer %d not found.", id))
+		redirectErr(w, r, "/customers", fmt.Sprintf("Customer %d not found.", id))
 		return
 	}
 	if err != nil {
@@ -415,7 +466,7 @@ func (a *app) updateForm(w http.ResponseWriter, r *http.Request) {
 		err := a.store.update(r.Context(), id, in, birth)
 		switch {
 		case errors.Is(err, errNotFound):
-			redirectMsg(w, r, "/customers", fmt.Sprintf("Customer %d not found.", id))
+			redirectErr(w, r, "/customers", fmt.Sprintf("Customer %d not found.", id))
 			return
 		case isDuplicate(err):
 			errs["email"] = "This e-mail is already registered."
@@ -446,7 +497,7 @@ func (a *app) deleteForm(w http.ResponseWriter, r *http.Request) {
 	}
 	switch err := a.store.delete(r.Context(), id); {
 	case errors.Is(err, errNotFound):
-		redirectMsg(w, r, "/customers", fmt.Sprintf("Customer %d not found.", id))
+		redirectErr(w, r, "/customers", fmt.Sprintf("Customer %d not found.", id))
 	case err != nil:
 		http.Error(w, err.Error(), http.StatusServiceUnavailable)
 	default:
@@ -495,7 +546,7 @@ func (a *app) seedForm(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	d, err := a.store.seed(ctx, n)
 	if err != nil {
-		redirectMsg(w, r, "/customers", "Seed failed: "+err.Error())
+		redirectErr(w, r, "/customers", "Seed failed: "+err.Error())
 		return
 	}
 	redirectMsg(w, r, "/customers", fmt.Sprintf("%d fake customers inserted in one transaction in %s.", n, d.Round(time.Millisecond)))
@@ -508,7 +559,7 @@ func (a *app) unseedForm(w http.ResponseWriter, r *http.Request) {
 	}
 	n, err := a.store.deleteSeeded(r.Context())
 	if err != nil {
-		redirectMsg(w, r, "/customers", "Cleanup failed: "+err.Error())
+		redirectErr(w, r, "/customers", "Cleanup failed: "+err.Error())
 		return
 	}
 	redirectMsg(w, r, "/customers", fmt.Sprintf("%d fake customers deleted.", n))

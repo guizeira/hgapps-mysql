@@ -2,46 +2,45 @@
 <div class="page-head">
   <div><h1>Database status</h1><p>Live view of the MySQL connection used by this pod.</p></div>
   <div class="actions">
-    {{if .Error}}<span class="pill bad"><span class="dot"></span>Connection failed</span>{{else}}<span class="pill on"><span class="dot"></span>Connected</span>{{end}}
-    <a class="btn" href="/api/db">{{template "i-code"}}JSON</a>
+    {{if .Error}}<span class="badge"><span class="status bad">Connection failed</span></span>{{else}}<span class="badge"><span class="status on">Connected</span></span>{{end}}
+    <a class="btn" href="/status">{{template "i-refresh"}}Refresh</a>
+    <a class="btn" href="/api/db" target="_blank" rel="noopener">{{template "i-code"}}JSON</a>
   </div>
 </div>
 
 {{if not .Error}}
-<div class="kpis">
-  <div class="kpi"><div class="ico blue">{{template "i-zap"}}</div><div class="grow">
-    <div class="l">Ping latency</div><div class="v">{{.LatencyMS}} ms</div><div class="s">round trip from this pod</div></div></div>
-  <div class="kpi"><div class="ico green">{{template "i-lock"}}</div><div class="grow">
-    <div class="l">Session TLS</div><div class="v" style="font-size:1.15rem">{{if .SSLCipher}}{{.SSLVersion}}{{else}}<span style="color:var(--err)">off</span>{{end}}</div><div class="s">{{if .SSLCipher}}{{.SSLCipher}}{{else}}not encrypted{{end}}</div></div></div>
-  <div class="kpi"><div class="ico amber">{{template "i-users"}}</div><div class="grow">
-    <div class="l">Connections</div><div class="v">{{.Threads}}</div><div class="s">of {{.MaxConnections}} max · pool {{.PoolInUse}}/{{.PoolOpen}} in use</div></div></div>
-  <div class="kpi"><div class="ico violet">{{template "i-db"}}</div><div class="grow">
-    <div class="l">customers table</div><div class="v">{{.TableRows}}</div><div class="s">rows · {{.TableSizeKB}} KB · schema v{{.Migration}}</div></div></div>
-</div>
+<dl class="stats">
+  <div class="stat"><dt>Ping latency</dt><dd>{{.LatencyMS}}<small>ms</small></dd><div class="sub">round trip from this pod</div></div>
+  <div class="stat"><dt>Session TLS</dt><dd>{{if .SSLCipher}}{{.SSLVersion}}{{else}}<span class="bad">Off</span>{{end}}</dd><div class="sub" title="{{.SSLCipher}}">{{if .SSLCipher}}{{.SSLCipher}}{{else}}not encrypted{{end}}</div></div>
+  <div class="stat"><dt>Connections</dt><dd>{{.Threads}}<small>/ {{.MaxConnections}}</small></dd><div class="sub">pool {{.PoolInUse}} in use · {{.PoolOpen}} open</div></div>
+  <div class="stat"><dt>customers table</dt><dd>{{.TableRows}}<small>rows</small></dd><div class="sub">{{.TableSizeKB}} KB · schema v{{.Migration}}</div></div>
+</dl>
 {{end}}
 
-<div class="card">
-  <div class="card-head"><h2>Connection</h2></div>
-  <table class="kv">
-    <tr><th>Host</th><td><code>{{.Host}}:{{.Port}}</code></td></tr>
-    <tr><th>Database / user</th><td>{{.Database}} / {{.User}}</td></tr>
-    <tr><th>TLS mode (client)</th><td>{{.TLSMode}}</td></tr>
-    {{if .Error}}<tr><th>Error</th><td style="color:var(--err)">{{.Error}}</td></tr>{{end}}
-  </table>
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head"><h2>Connection</h2></div>
+    <dl class="dl">
+      <dt>Host</dt><dd><code>{{.Host}}:{{.Port}}</code></dd>
+      <dt>Database</dt><dd>{{.Database}}</dd>
+      <dt>User</dt><dd>{{.User}}</dd>
+      <dt>TLS mode</dt><dd>{{.TLSMode}} <span class="muted">(client)</span></dd>
+      {{if .Error}}<dt>Error</dt><dd style="color:var(--danger)">{{.Error}}</dd>{{end}}
+    </dl>
+  </section>
+  {{if not .Error}}
+  <section class="panel">
+    <div class="panel-head"><h2>Server</h2></div>
+    <dl class="dl">
+      <dt>Version</dt><dd>{{.Version}}</dd>
+      <dt>Hostname</dt><dd><code>{{.ServerHostname}}</code></dd>
+      <dt>CURRENT_USER()</dt><dd>{{.CurrentUser}}</dd>
+      <dt>Secure transport</dt><dd>{{if eq .SecureRequired "1"}}Required{{else if eq .SecureRequired "0"}}Not required{{else}}{{.SecureRequired}}{{end}}</dd>
+      <dt>Server time</dt><dd class="num">{{.ServerTime}} <span class="muted">UTC</span></dd>
+      <dt>Uptime</dt><dd class="num" title="{{.Uptime}} s">{{uptime .Uptime}}</dd>
+    </dl>
+  </section>
+  {{end}}
 </div>
-
-{{if not .Error}}
-<div class="card">
-  <div class="card-head"><h2>Server</h2></div>
-  <table class="kv">
-    <tr><th>Version</th><td>{{.Version}}</td></tr>
-    <tr><th>Hostname</th><td><code>{{.ServerHostname}}</code></td></tr>
-    <tr><th>CURRENT_USER()</th><td>{{.CurrentUser}}</td></tr>
-    <tr><th>require_secure_transport</th><td>{{.SecureRequired}}</td></tr>
-    <tr><th>Server time (UTC)</th><td>{{.ServerTime}}</td></tr>
-    <tr><th>Uptime</th><td>{{.Uptime}} s</td></tr>
-  </table>
-</div>
-{{end}}
-<p class="muted">Probes: <a href="/healthz">/healthz</a> · <a href="/readyz">/readyz</a> · API: <a href="/api/customers">/api/customers</a></p>
+<p class="foot-links"><span>Probes: <a href="/healthz">/healthz</a> · <a href="/readyz">/readyz</a></span><span>API: <a href="/api/customers">/api/customers</a></span></p>
 {{end}}{{end}}

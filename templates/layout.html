@@ -3,226 +3,128 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>{{.Title}} · Customer Registry</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Ctext x='16' y='21' font-family='system-ui' font-size='13' font-weight='700' fill='white' text-anchor='middle'%3ECR%3C/text%3E%3C/svg%3E">
-<style>
-:root{
-  --bg:#f4f6fa;--card:#fff;--fg:#0f172a;--muted:#64748b;--line:#e2e8f0;--line-soft:#f1f5f9;
-  --accent:#2563eb;--accent-hover:#1d4ed8;--accent-soft:#eff6ff;--accent-fg:#fff;
-  --ok:#16a34a;--ok-soft:#dcfce7;--err:#dc2626;--err-soft:#fee2e2;--warn:#b45309;--warn-soft:#fef3c7;
-  --side:#0f172a;--side-fg:#cbd5e1;--side-muted:#64748b;--side-hover:#1e293b;
-  --shadow:0 1px 2px rgba(15,23,42,.05),0 1px 3px rgba(15,23,42,.06);
-  --radius:10px;
-}
-@media (prefers-color-scheme:dark){:root{
-  --bg:#0b1120;--card:#111827;--fg:#e5e7eb;--muted:#94a3b8;--line:#1f2937;--line-soft:#172033;
-  --accent:#3b82f6;--accent-hover:#60a5fa;--accent-soft:#172554;--accent-fg:#fff;
-  --ok:#4ade80;--ok-soft:#052e16;--err:#f87171;--err-soft:#3f0d0d;--warn:#fbbf24;--warn-soft:#3b2a05;
-  --side:#020617;--side-fg:#cbd5e1;--side-muted:#64748b;--side-hover:#111827;
-  --shadow:0 1px 2px rgba(0,0,0,.4);
-}}
-*{box-sizing:border-box}
-html,body{height:100%}
-body{margin:0;font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg);-webkit-font-smoothing:antialiased}
-a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
-code{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--line-soft);padding:.1rem .35rem;border-radius:4px}
-svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-
-/* shell */
-.shell{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
-.side{background:var(--side);color:var(--side-fg);display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
-.logo{display:flex;gap:.7rem;align-items:center;padding:1.2rem 1.2rem 1rem}
-.mark{width:36px;height:36px;border-radius:9px;background:linear-gradient(135deg,#3b82f6,#6366f1);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.85rem;letter-spacing:.02em}
-.logo b{display:block;color:#fff;font-size:.95rem;line-height:1.2}
-.logo small{color:var(--side-muted);font-size:.75rem}
-.side nav{padding:.5rem .75rem;flex:1}
-.side .sec{color:var(--side-muted);font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;font-weight:600;padding:1rem .6rem .4rem}
-.side nav a{display:flex;gap:.65rem;align-items:center;color:var(--side-fg);padding:.5rem .6rem;border-radius:7px;margin-bottom:2px;font-weight:500}
-.side nav a:hover{background:var(--side-hover);text-decoration:none;color:#fff}
-.side nav a.on{background:var(--accent);color:#fff}
-.side-foot{padding:1rem 1.2rem;border-top:1px solid #1e293b;font-size:.72rem;color:var(--side-muted)}
-.side-foot code{background:#1e293b;color:var(--side-fg);word-break:break-all}
-.content{min-width:0;display:flex;flex-direction:column}
-.top{height:60px;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 1.75rem;position:sticky;top:0;z-index:5}
-.crumbs{color:var(--muted);display:flex;gap:.45rem;align-items:center}
-.crumbs b{color:var(--fg);font-weight:600}
-.user{display:flex;gap:.7rem;align-items:center}
-.user .who{font-weight:500}
-.user form{margin:0}
-main.page{padding:1.75rem;max-width:1280px;width:100%}
-
-/* page header */
-.page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;flex-wrap:wrap;margin-bottom:1.4rem}
-.page-head h1{font-size:1.5rem;margin:0;letter-spacing:-.01em}
-.page-head p{margin:.2rem 0 0;color:var(--muted)}
-.actions{display:flex;gap:.5rem;flex-wrap:wrap}
-
-/* cards */
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:1.25rem}
-.card-body{padding:1.25rem}
-.card-head{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;padding:1rem 1.25rem;border-bottom:1px solid var(--line)}
-.card-head h2{font-size:1rem;margin:0}
-.card-head .sub{color:var(--muted);font-size:.85rem}
-.card-foot{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;padding:.8rem 1.25rem;border-top:1px solid var(--line);color:var(--muted)}
-h2{font-size:1rem;margin:0 0 .8rem}
-
-/* kpis */
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1rem;margin-bottom:1.25rem}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.1rem 1.2rem;display:flex;gap:1rem;align-items:flex-start}
-.kpi .ico{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;flex:none}
-.kpi .ico.blue{background:var(--accent-soft);color:var(--accent)}
-.kpi .ico.green{background:var(--ok-soft);color:var(--ok)}
-.kpi .ico.amber{background:var(--warn-soft);color:var(--warn)}
-.kpi .ico.violet{background:#ede9fe;color:#7c3aed}
-@media (prefers-color-scheme:dark){.kpi .ico.violet{background:#2e1065;color:#a78bfa}}
-.kpi .l{color:var(--muted);font-size:.8rem;font-weight:500}
-.kpi .v{font-size:1.6rem;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
-.kpi .s{color:var(--muted);font-size:.78rem}
-.kpi .grow{flex:1;min-width:0}
-.planbar{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--line-soft);margin:.55rem 0 .45rem}
-.planbar span{display:block;height:100%}
-.legend{display:flex;flex-wrap:wrap;gap:.2rem .8rem;font-size:.75rem;color:var(--muted)}
-.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:.3rem}
-
-/* tables */
-.table-wrap{overflow-x:auto}
-table{border-collapse:collapse;width:100%}
-th,td{padding:.7rem 1.25rem;border-bottom:1px solid var(--line-soft);text-align:left;vertical-align:middle;white-space:nowrap}
-th{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;background:var(--line-soft);border-bottom:1px solid var(--line)}
-tbody tr:hover{background:var(--line-soft)}
-tbody tr:last-child td,tbody tr:last-child th{border-bottom:0}
-td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
-.person{display:flex;gap:.7rem;align-items:center}
-.person a{color:var(--fg);font-weight:600}
-.person small{display:block;color:var(--muted)}
-.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:.75rem;font-weight:700;color:#fff;background:linear-gradient(135deg,#60a5fa,#6366f1);flex:none}
-.avatar.sm{width:30px;height:30px;font-size:.7rem}
-.muted{color:var(--muted)}
-.kv th{width:240px;background:transparent;text-transform:none;letter-spacing:0;font-size:.85rem;font-weight:500;border-bottom:1px solid var(--line-soft)}
-.kv td{white-space:normal}
-aside .kv th,aside .kv td{padding:.55rem 1rem;font-size:.82rem}aside .kv th{width:100px}aside .kv td{word-break:break-all}
-aside .pill{margin:0 .15rem}
-.ellip{overflow-wrap:anywhere}
-
-/* pills */
-.pill{display:inline-flex;align-items:center;gap:.35rem;font-size:.75rem;font-weight:600;padding:.15rem .6rem;border-radius:99px;text-transform:capitalize}
-.pill .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
-.pill.on{background:var(--ok-soft);color:var(--ok)}
-.pill.off{background:var(--line-soft);color:var(--muted)}
-.pill.bad{background:var(--err-soft);color:var(--err)}
-.plan-free{background:var(--line-soft);color:var(--muted)}
-.plan-basic{background:var(--accent-soft);color:var(--accent)}
-.plan-pro{background:#ede9fe;color:#7c3aed}
-.plan-enterprise{background:var(--warn-soft);color:var(--warn)}
-@media (prefers-color-scheme:dark){.plan-pro{background:#2e1065;color:#a78bfa}}
-.c-free{background:#94a3b8}.c-basic{background:#3b82f6}.c-pro{background:#8b5cf6}.c-enterprise{background:#f59e0b}
-
-/* alerts */
-.alert{display:flex;gap:.7rem;align-items:flex-start;border-radius:8px;padding:.8rem 1rem;margin-bottom:1.25rem;border:1px solid}
-.alert.info{background:var(--ok-soft);border-color:transparent;color:var(--ok)}
-.alert.error{background:var(--err-soft);border-color:transparent;color:var(--err)}
-.alert div{color:var(--fg)}
-
-/* forms */
-.btn,button{font:inherit;font-weight:500;white-space:nowrap;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:.5rem .9rem;border-radius:8px;text-decoration:none;display:inline-flex;gap:.45rem;align-items:center;line-height:1.2;transition:background .12s,border-color .12s}
-.btn:hover,button:hover{background:var(--line-soft);text-decoration:none}
-.btn.primary,button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
-.btn.primary:hover,button.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
-button.danger,.btn.danger{color:var(--err);border-color:var(--err-soft);background:var(--card)}
-button.danger:hover{background:var(--err-soft)}
-button.ghost{border-color:transparent;background:transparent;color:var(--muted)}
-button.ghost:hover{background:var(--line-soft);color:var(--fg)}
-.btn svg.i,button svg.i{width:16px;height:16px}
-input,select,textarea{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.5rem .7rem;width:100%;transition:border-color .12s,box-shadow .12s}
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-label{display:block;font-size:.8rem;font-weight:600;color:var(--fg);margin-bottom:.3rem}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem 1.1rem}
-.full{grid-column:1/-1}
-.field-error{color:var(--err);font-size:.78rem;margin-top:.25rem}
-.invalid input,.invalid select,.invalid textarea{border-color:var(--err)}
-.row{display:flex;gap:.6rem;align-items:flex-end;flex-wrap:wrap}
-.row>*{flex:0 0 auto}
-.search{position:relative}
-.search svg.i{position:absolute;left:.7rem;bottom:.6rem;color:var(--muted);width:16px;height:16px}
-.search input{padding-left:2.1rem}
-.check{display:flex;gap:.55rem;align-items:center;font-weight:500;font-size:.9rem;margin:0}
-.check input{width:16px;height:16px;accent-color:var(--accent)}
-.split{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:1.25rem;align-items:start}
-.empty{text-align:center;padding:3rem 1rem;color:var(--muted)}
-.empty svg.i{width:40px;height:40px;stroke-width:1.4;margin-bottom:.5rem}
-
-/* login */
-body.bare{background:radial-gradient(1200px 600px at 10% -10%,#dbeafe,transparent),radial-gradient(900px 500px at 110% 110%,#e0e7ff,transparent),var(--bg)}
-@media (prefers-color-scheme:dark){body.bare{background:radial-gradient(1200px 600px at 10% -10%,#172554,transparent),radial-gradient(900px 500px at 110% 110%,#1e1b4b,transparent),var(--bg)}}
-.login{max-width:400px;margin:0 auto;padding:12vh 1rem 2rem}
-.login .mark{width:48px;height:48px;font-size:1.05rem;border-radius:12px;margin:0 auto 1rem}
-.login h1{text-align:center;font-size:1.4rem;margin:0}
-.login .sub{text-align:center;color:var(--muted);margin:.3rem 0 1.5rem}
-.login .card{padding:1.6rem}
-.login .field{margin-bottom:1rem}
-.login button.primary{width:100%;justify-content:center;padding:.65rem}
-.login .foot{text-align:center;color:var(--muted);font-size:.75rem;margin-top:1.5rem}
-
-@media (max-width:900px){
-  .shell{grid-template-columns:1fr}
-  .side{position:static;height:auto}
-  .side nav{display:flex;flex-wrap:wrap;gap:.25rem;padding:0 .75rem .75rem}
-  .side .sec,.side-foot{display:none}
-  .split{grid-template-columns:1fr}
-  main.page{padding:1rem}
-  .top{padding:0 1rem;justify-content:flex-end}
-  .crumbs,.user .who{display:none}
-}
-</style>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2318181b'/%3E%3Cg fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round'%3E%3Cellipse cx='16' cy='10' rx='7' ry='2.6'/%3E%3Cpath d='M9 10v12c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V10M9 16c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6'/%3E%3C/g%3E%3C/svg%3E">
+{{template "styles"}}
 </head>
-{{if .Bare}}<body class="bare">
+{{if .Bare}}<body>
 {{template "content" .}}
+{{template "scripts"}}
 </body>
 {{else}}<body>
+<a class="skip" href="#main">Skip to content</a>
 <div class="shell">
-  <aside class="side">
-    <div class="logo"><span class="mark">CR</span><div><b>Customer Registry</b><small>HGApps · MySQL 8.4</small></div></div>
-    <nav>
-      <div class="sec">Registry</div>
-      <a href="/customers" class="{{if eq .Nav "customers"}}on{{end}}">{{template "i-users"}}Customers</a>
-      <a href="/customers/new" class="{{if eq .Nav "new"}}on{{end}}">{{template "i-plus"}}New customer</a>
+  <aside class="side" id="side" aria-label="Main navigation">
+    <a class="brand" href="/customers"><span class="mark">{{template "i-logo"}}</span><span><b>Customer Registry</b><small>HGApps · MySQL 8.4</small></span></a>
+    <nav class="nav">
+      <a href="/customers"{{if eq .Nav "customers"}} aria-current="page"{{end}}>{{template "i-users"}}Customers</a>
+      <a href="/customers/new"{{if eq .Nav "new"}} aria-current="page"{{end}}>{{template "i-user-plus"}}New customer<kbd class="kbd-hint" title="Keyboard shortcut">N</kbd></a>
       <div class="sec">System</div>
-      <a href="/status" class="{{if eq .Nav "status"}}on{{end}}">{{template "i-db"}}Database status</a>
-      <a href="/api/customers">{{template "i-code"}}JSON API</a>
+      <a href="/status"{{if eq .Nav "status"}} aria-current="page"{{end}}>{{template "i-db"}}Database status</a>
+      <a href="/api/customers" target="_blank" rel="noopener">{{template "i-code"}}JSON API{{template "i-external"}}</a>
     </nav>
-    <div class="side-foot">Served by pod<br><code>{{.Pod}}</code></div>
+    <div class="side-foot">
+      <div class="pod" title="Pod that rendered this page"><i class="live" aria-hidden="true"></i>Pod <span>{{.Pod}}</span></div>
+      {{if .LoggedIn}}<div class="me">
+        <span class="avatar" style="--h:{{hue .User}}" aria-hidden="true">{{initials .User}}</span><b>{{.User}}</b>
+        <form method="post" action="/logout"><button type="submit" class="btn btn-ghost btn-sm" title="Sign out">{{template "i-logout"}}<span class="sr-only">Sign out</span></button></form>
+      </div>{{end}}
+    </div>
   </aside>
-  <div class="content">
-    <header class="top">
-      <div class="crumbs">Customer Registry <span>›</span> <b>{{.Title}}</b></div>
-      <div class="user">{{if .LoggedIn}}
-        <span class="avatar sm">{{initials .User}}</span><span class="who">{{.User}}</span>
-        <form method="post" action="/logout"><button type="submit" class="ghost" title="Sign out">{{template "i-logout"}}Sign out</button></form>
-      {{end}}</div>
+  <div class="scrim" data-nav-close></div>
+  <div class="main">
+    <header class="mobilebar">
+      <button type="button" class="btn btn-ghost btn-icon" data-nav-toggle aria-controls="side" aria-expanded="false">{{template "i-menu"}}<span class="sr-only">Open menu</span></button>
+      <a class="brand" href="/customers"><span class="mark">{{template "i-logo"}}</span><b>Customer Registry</b></a>
+      {{if ne .Nav "new"}}<a class="btn btn-primary btn-icon" href="/customers/new" title="New customer">{{template "i-plus"}}<span class="sr-only">New customer</span></a>{{end}}
     </header>
-    <main class="page">
-      {{if .Flash}}<div class="alert info" role="status">{{template "i-check"}}<div>{{.Flash}}</div></div>{{end}}
-      {{if .Error}}<div class="alert error" role="alert">{{template "i-alert"}}<div><strong>Database error:</strong> {{.Error}}</div></div>{{end}}
+    <main class="page" id="main" tabindex="-1">
+      {{if .Error}}<div class="callout" role="alert">{{template "i-alert"}}<div><b>Database unavailable</b><p>{{.Error}}</p></div></div>{{end}}
       {{template "content" .}}
     </main>
   </div>
 </div>
+{{template "confirm-dialog"}}
+<div class="toasts" aria-live="polite">{{if .Flash}}
+  <div class="toast{{if .FlashErr}} error{{end}}" role="{{if .FlashErr}}alert{{else}}status{{end}}">{{if .FlashErr}}{{template "i-alert"}}{{else}}{{template "i-check"}}{{end}}<p>{{.Flash}}</p>
+    <button type="button" class="btn btn-ghost btn-icon btn-sm" data-dismiss>{{template "i-x"}}<span class="sr-only">Dismiss</span></button></div>
+{{end}}</div>
+{{template "scripts"}}
 </body>
 {{end}}</html>{{end}}
 
-{{define "i-users"}}<svg class="i" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>{{end}}
-{{define "i-user-check"}}<svg class="i" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg>{{end}}
-{{define "i-plus"}}<svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>{{end}}
-{{define "i-db"}}<svg class="i" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>{{end}}
-{{define "i-code"}}<svg class="i" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg>{{end}}
-{{define "i-logout"}}<svg class="i" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>{{end}}
-{{define "i-check"}}<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>{{end}}
-{{define "i-alert"}}<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>{{end}}
-{{define "i-search"}}<svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>{{end}}
-{{define "i-download"}}<svg class="i" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>{{end}}
-{{define "i-clock"}}<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>{{end}}
-{{define "i-layers"}}<svg class="i" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></svg>{{end}}
-{{define "i-trash"}}<svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>{{end}}
-{{define "i-zap"}}<svg class="i" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg>{{end}}
-{{define "i-arrow-left"}}<svg class="i" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>{{end}}
-{{define "i-lock"}}<svg class="i" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>{{end}}
+{{define "confirm-dialog"}}<dialog class="modal" id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+  <form method="dialog">
+    <div class="modal-body"><h2 id="confirm-title">Are you sure?</h2><p id="confirm-text"></p></div>
+    <div class="modal-foot">
+      <button class="btn" value="cancel" autofocus>Cancel</button>
+      <button class="btn btn-danger" value="ok" id="confirm-ok">Delete</button>
+    </div>
+  </form>
+</dialog>{{end}}
+
+{{define "scripts"}}<script>
+(() => {
+  const $ = (s, el = document) => el.querySelector(s);
+
+  // Flash messages arrive as ?msg= / ?err=: drop them from the URL so a reload does not repeat them.
+  const u = new URL(location.href);
+  if (u.searchParams.has('msg') || u.searchParams.has('err')) {
+    u.searchParams.delete('msg'); u.searchParams.delete('err');
+    history.replaceState(null, '', u.pathname + (u.search || '') + u.hash);
+  }
+
+  // Toasts: dismiss on click, auto-hide after 6 s unless hovered.
+  document.querySelectorAll('.toast').forEach(t => {
+    const close = () => { t.classList.add('out'); setTimeout(() => t.remove(), 220); };
+    $('[data-dismiss]', t)?.addEventListener('click', close);
+    let timer = setTimeout(close, t.classList.contains('error') ? 10000 : 6000);
+    t.addEventListener('mouseenter', () => clearTimeout(timer));
+    t.addEventListener('mouseleave', () => { timer = setTimeout(close, 3000); });
+  });
+
+  // Mobile navigation drawer.
+  const toggle = $('[data-nav-toggle]');
+  const setNav = open => { document.body.classList.toggle('nav-open', open); toggle?.setAttribute('aria-expanded', open); };
+  toggle?.addEventListener('click', () => setNav(!document.body.classList.contains('nav-open')));
+  $('[data-nav-close]')?.addEventListener('click', () => setNav(false));
+
+  // Busy state on submit, so slow writes (bulk seed) give feedback and are not sent twice.
+  const busy = btn => { if (!btn) return; btn.classList.add('is-busy'); btn.setAttribute('aria-busy', 'true'); };
+  document.addEventListener('submit', e => {
+    const f = e.target;
+    if (f.method === 'dialog' || e.defaultPrevented) return;
+    if (f.dataset.confirm) return; // handled below
+    busy(e.submitter || $('button[type=submit],button:not([type])', f));
+  });
+
+  // Destructive actions: confirm in a modal instead of the browser's confirm().
+  const dlg = $('#confirm');
+  document.querySelectorAll('form[data-confirm]').forEach(f => f.addEventListener('submit', e => {
+    if (!dlg?.showModal) { if (!confirm(f.dataset.confirm)) e.preventDefault(); return; }
+    e.preventDefault();
+    const btn = e.submitter;
+    $('#confirm-title').textContent = f.dataset.confirmTitle || 'Are you sure?';
+    $('#confirm-text').textContent = f.dataset.confirm;
+    $('#confirm-ok').textContent = f.dataset.confirmAction || 'Delete';
+    dlg.returnValue = '';
+    dlg.onclose = () => { if (dlg.returnValue === 'ok') { busy(btn); f.submit(); } };
+    dlg.showModal();
+  }));
+
+  // Filters apply as soon as they change.
+  document.querySelectorAll('[data-autosubmit]').forEach(el =>
+    el.addEventListener('change', () => el.form.requestSubmit()));
+
+  // Keyboard: "/" focuses search, "n" opens the new customer form, Esc closes the drawer.
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') setNav(false);
+    if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+    const t = e.target;
+    if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || dlg?.open) return;
+    if (e.key === '/' && $('#q')) { e.preventDefault(); $('#q').focus(); $('#q').select(); }
+    else if (e.key === 'n' && location.pathname !== '/customers/new' && $('.side')) { location.href = '/customers/new'; }
+  });
+})();
+</script>{{end}}
