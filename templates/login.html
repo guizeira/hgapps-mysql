@@ -1,23 +1,81 @@
 {{define "content"}}{{with .Data}}
 <main class="auth">
-  <div class="auth-box">
-    <span class="mark">{{template "i-logo"}}</span>
-    <h1>Sign in to Customer Registry</h1>
-    <p>HGApps · MySQL test app</p>
-    <form method="post" action="/login">
-      {{if .Error}}<div class="callout" role="alert">{{template "i-alert"}}<div><b>{{.Error}}</b></div></div>{{end}}
-      <input type="hidden" name="next" value="{{.Next}}">
-      <div class="field">
-        <label for="user">User</label>
-        <input class="input" id="user" name="user" value="{{.User}}" autocomplete="username" autocapitalize="none" spellcheck="false" required{{if not .User}} autofocus{{end}}>
-      </div>
-      <div class="field">
-        <label for="password">Password</label>
-        <input class="input" id="password" name="password" type="password" autocomplete="current-password" required{{if .User}} autofocus{{end}}>
-      </div>
-      <button type="submit" class="btn btn-primary">{{template "i-spin"}}Sign in</button>
-    </form>
-    <p class="auth-foot">Served by pod <code>{{$.Pod}}</code></p>
-  </div>
+  <section class="auth-pane">
+    <div class="auth-box">
+      <span class="mark">{{template "i-logo"}}</span>
+      <h1>Sign in to Customer Registry</h1>
+      <p>HGApps · MySQL test app</p>
+      <form method="post" action="/login">
+        {{if .Error}}<div class="callout" role="alert">{{template "i-alert"}}<div><b>{{.Error}}</b></div></div>{{end}}
+        <input type="hidden" name="next" value="{{.Next}}">
+        <div class="field">
+          <label for="user">User</label>
+          <input class="input" id="user" name="user" value="{{.User}}" autocomplete="username" autocapitalize="none" spellcheck="false" required{{if not .User}} autofocus{{end}}>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input class="input" id="password" name="password" type="password" autocomplete="current-password" required{{if .User}} autofocus{{end}}>
+        </div>
+        <button type="submit" class="btn btn-primary">{{template "i-spin"}}Sign in</button>
+      </form>
+      <p class="auth-foot">Served by pod <code>{{$.Pod}}</code></p>
+    </div>
+  </section>
+
+  <aside class="auth-art" aria-hidden="true">
+    <svg class="art" viewBox="0 0 560 480" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <defs>
+        <linearGradient id="art-db" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient>
+        <radialGradient id="art-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#3b82f6" stop-opacity=".45"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></radialGradient>
+      </defs>
+
+      <!-- glow behind the database -->
+      <circle cx="280" cy="300" r="150" fill="url(#art-glow)"/>
+
+      <!-- pods -->
+      <g class="art-pod">
+        <rect x="40" y="40" width="130" height="64" rx="12"/>
+        <circle cx="64" cy="64" r="5" class="art-live"/><text x="78" y="68">web-7f9c</text>
+        <rect x="56" y="82" width="90" height="6" rx="3" class="art-bar"/>
+      </g>
+      <g class="art-pod">
+        <rect x="215" y="40" width="130" height="64" rx="12"/>
+        <circle cx="239" cy="64" r="5" class="art-live"/><text x="253" y="68">web-4d2a</text>
+        <rect x="231" y="82" width="70" height="6" rx="3" class="art-bar"/>
+      </g>
+      <g class="art-pod">
+        <rect x="390" y="40" width="130" height="64" rx="12"/>
+        <circle cx="414" cy="64" r="5" class="art-live"/><text x="428" y="68">web-b81e</text>
+        <rect x="406" y="82" width="100" height="6" rx="3" class="art-bar"/>
+      </g>
+
+      <!-- links pod -> db -->
+      <path class="art-link" d="M105 104 C105 170 240 170 250 215"/>
+      <path class="art-link" d="M280 104 L280 215"/>
+      <path class="art-link" d="M455 104 C455 170 320 170 310 215"/>
+
+      <!-- database -->
+      <g class="art-db">
+        <path d="M210 232 v120 c0 16 31 28 70 28 s70 -12 70 -28 v-120" fill="url(#art-db)"/>
+        <ellipse cx="280" cy="232" rx="70" ry="22" fill="#60a5fa"/>
+        <path d="M210 272 c0 16 31 28 70 28 s70 -12 70 -28 M210 312 c0 16 31 28 70 28 s70 -12 70 -28" stroke="#93c5fd" stroke-opacity=".55" stroke-width="2"/>
+        <circle cx="330" cy="290" r="3.5" fill="#bbf7d0"/><circle cx="330" cy="330" r="3.5" fill="#bbf7d0"/>
+      </g>
+      <text x="280" y="412" text-anchor="middle" class="art-label">MySQL 8.4</text>
+
+      <!-- floating customers card -->
+      <g class="art-card">
+        <rect x="386" y="300" width="150" height="132" rx="12"/>
+        <text x="402" y="324" class="art-card-title">customers</text>
+        <g class="art-row"><circle cx="410" cy="348" r="8"/><rect x="424" y="344" width="64" height="7" rx="3.5"/><rect x="496" y="344" width="24" height="7" rx="3.5" class="art-pill"/></g>
+        <g class="art-row"><circle cx="410" cy="374" r="8"/><rect x="424" y="370" width="50" height="7" rx="3.5"/><rect x="496" y="370" width="24" height="7" rx="3.5" class="art-pill"/></g>
+        <g class="art-row"><circle cx="410" cy="400" r="8"/><rect x="424" y="396" width="58" height="7" rx="3.5"/><rect x="496" y="396" width="24" height="7" rx="3.5" class="art-pill off"/></g>
+      </g>
+    </svg>
+    <div class="art-copy">
+      <b>Customer Registry</b>
+      <span>Stateless pods on Kubernetes, one MySQL source of truth.</span>
+    </div>
+  </aside>
 </main>
 {{end}}{{end}}

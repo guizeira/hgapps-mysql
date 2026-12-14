@@ -321,8 +321,32 @@ dialog.modal::backdrop{background:var(--backdrop);animation:fade var(--med)}
 @keyframes fade{from{opacity:0}}
 
 /* ---------- login ---------- */
-.auth{min-height:100vh;display:grid;place-items:center;padding:var(--s6) var(--s4);background:var(--bg)}
+.auth{min-height:100vh;display:grid;grid-template-columns:minmax(380px,1fr) minmax(0,1.15fr);background:var(--bg)}
+.auth-pane{display:grid;place-items:center;padding:var(--s6) var(--s4)}
 .auth-box{width:100%;max-width:360px}
+.auth-art{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:var(--s8);padding:var(--s10);border-left:1px solid var(--border);
+  color:#e4e7ef;background:
+    radial-gradient(60% 50% at 70% 20%,rgba(59,130,246,.22),transparent 70%),
+    linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px) 0 0/32px 32px,
+    linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px) 0 0/32px 32px,
+    #0b1020}
+.auth-art .art{width:100%;max-width:520px;height:auto}
+.art text{font:500 13px var(--mono);fill:#c7cde0}
+.art-pod rect:first-child{fill:#141a2e;stroke:#2a3352;stroke-width:1.5}
+.art-pod .art-bar{fill:#2a3352}
+.art-live{fill:#4ade80;stroke:rgba(74,222,128,.25);stroke-width:6}
+.art-link{stroke:#3b82f6;stroke-width:2;stroke-dasharray:4 8;animation:art-flow 1.2s linear infinite}
+.art-label{font-weight:600!important;fill:#e4e7ef!important}
+.art-card{filter:drop-shadow(0 18px 30px rgba(0,0,0,.45))}
+.art-card>rect{fill:#f8fafc}
+.art .art-card-title{font:600 12px var(--font);fill:#18181b;letter-spacing:.02em}
+.art-row circle{fill:#dbe4ff}.art-row rect{fill:#e4e4e7}
+.art-row .art-pill{fill:#bbf7d0}.art-row .art-pill.off{fill:#e4e4e7}
+.art-copy{max-width:420px;text-align:center;display:flex;flex-direction:column;gap:var(--s1)}
+.art-copy b{font-size:var(--t-lg);color:#fff}
+.art-copy span{color:#9aa3bd;font-size:var(--t-sm)}
+@keyframes art-flow{to{stroke-dashoffset:-24}}
+@media (max-width:900px){.auth{grid-template-columns:1fr}.auth-art{display:none}}
 .auth-box .mark{width:36px;height:36px;border-radius:10px;margin-bottom:var(--s5)}
 .auth-box .mark svg.i{width:19px;height:19px}
 .auth-box h1{font-size:var(--t-xl)}
