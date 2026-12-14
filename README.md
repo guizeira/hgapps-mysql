@@ -54,10 +54,15 @@ Cross-origin writes are rejected (`Sec-Fetch-Site`, then `Origin`).
 
 ## Build
 
-`Dockerfile` (multi-stage, distroless, runs as UID 65532 for PSA `restricted`). A
-static `busybox` is bundled so the optional in-pod shell has `nc`/`wget`/`nslookup`;
-it is inert unless `TENANT_EXEC_ENABLED=true`.
-Health path for the platform: `/healthz`.
+`Dockerfile` builds the Go binary on a minimal stage, then ships it on a
+**test-only Debian runtime** carrying a full network toolkit (`ip`, `ss`, `nc`,
+`curl`, `wget`, `nmap`, `tcpdump`, `dig`/`nslookup`, `mtr`, `socat`, `procps`
+for `free`/`top`, plus `kubectl`). This is deliberate: the in-pod shell
+(`/shell`, `TENANT_EXEC_ENABLED`) uses it to probe tenant isolation from inside
+a pod, as a hostile tenant shipping its own tooling would. It runs non-root
+(UID 65532), but the image is intentionally the opposite of minimal — **test
+cluster only**. For a hardened build, swap the final stage for a distroless base
+and drop the apt/kubectl layers. Health path for the platform: `/healthz`.
 
 ## Local test
 
