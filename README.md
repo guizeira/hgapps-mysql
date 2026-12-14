@@ -14,7 +14,7 @@ unique constraints, transactions and TLS the way a real tenant app would.
 | `/customers/{id}` | Edit / delete a customer; shows which pod created it and timestamps. |
 | `/login` | Sign-in page (only when `APP_PASSWORD` is set). |
 | `/status` | Server version, TLS of the session, user, uptime, connections, schema version, table size, pool stats. |
-| `/shell` | **Off by default.** Deliberate in-pod command execution to simulate a hostile tenant: runs commands in this container to probe isolation (SA token, Kubernetes API, DB, cross-namespace reach). Needs `TENANT_EXEC_ENABLED=true` and a non-empty `APP_PASSWORD`. |
+| `/shell` | **Off by default.** Deliberate in-pod command execution to simulate a hostile tenant: a persistent per-browser shell session (`cd`/`export`/vars kept) to probe isolation (SA token, Kubernetes API, DB, cross-namespace reach). No TTY, so no full-screen programs. Needs `TENANT_EXEC_ENABLED=true` and a non-empty `APP_PASSWORD`. |
 | `/kubernetes` | What the pod sees about itself: namespace (from `resolv.conf`), pod UID and container (from `mountinfo`), pod IPs, cgroup v2 CPU/memory limits, usage, throttling and OOM kills, node kernel/uptime/load, API server version (anonymous `GET /version`, best effort), request path headers and any Downward API variables. No Kubernetes credentials are used. |
 
 ## JSON API
@@ -26,7 +26,7 @@ unique constraints, transactions and TLS the way a real tenant app would.
 | `GET` / `PUT` / `DELETE` | `/api/customers/{id}` | |
 | `GET` | `/api/db` | Database status as JSON. |
 | `GET` | `/api/pod` | The `/kubernetes` data as JSON. |
-| `POST` | `/shell` | `cmd=<command>`; streams combined stdout/stderr. Only when in-pod exec is enabled. |
+| `POST` | `/shell` | `cmd=<command>`; runs it in the browser's persistent shell session (cookie `hg_shsid`) and streams combined stdout/stderr. Only when in-pod exec is enabled. |
 | `GET` | `/healthz`, `/readyz` | Liveness (no DB) / readiness (DB ping and schema migrated). |
 
 ```sh

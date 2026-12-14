@@ -26,6 +26,7 @@ type app struct {
 	authUser string
 	authPass string
 	exec     execConfig
+	shells   *shellManager
 	pages    pages
 }
 
@@ -43,6 +44,7 @@ func main() {
 	}
 	a.exec = resolveExec(firstEnv("TENANT_EXEC_ENABLED", "APP_EXEC_ENABLED") == "true", a.authPass != "")
 	if a.exec.enabled {
+		a.shells = newShellManager(a.exec.shellArgv)
 		log.Printf("in-pod exec ENABLED (%s): /shell runs commands in this container", a.exec.shell)
 	}
 

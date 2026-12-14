@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -15,7 +16,7 @@ func TestResolveExec(t *testing.T) {
 	if c := resolveExec(true, false); c.enabled || c.reason == "" {
 		t.Error("exec must refuse to run without a password")
 	}
-	if c := resolveExec(true, true); !c.enabled || len(c.argv) == 0 {
+	if c := resolveExec(true, true); !c.enabled || len(c.shellArgv) == 0 {
 		t.Fatalf("exec should be on with a shell: %+v", c)
 	}
 }
@@ -28,7 +29,17 @@ func appWithExec(t *testing.T) *app {
 	if !c.enabled {
 		t.Skip("no shell available in the test environment")
 	}
-	return &app{hostname: "pod-1", authPass: "x", exec: c, pages: loadPages()}
+	return &app{hostname: "pod-1", authPass: "x", exec: c, shells: newShellManager(c.shellArgv), pages: loadPages()}
+}
+
+func postCmd(t *testing.T, a *app, cmd string) *httptest.ResponseRecorder {
+	t.Helper()
+	form := url.Values{"cmd": {cmd}}
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest("POST", "/shell", strings.NewReader(form.Encode()))
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	a.execRun(w, r)
+	return w
 }
 
 func TestExecDisabledForbids(t *testing.T) {
@@ -53,11 +64,7 @@ func TestExecDisabledForbids(t *testing.T) {
 
 func TestExecRun(t *testing.T) {
 	a := appWithExec(t)
-	form := url.Values{"cmd": {"echo isolation-probe"}}
-	w := httptest.NewRecorder()
-	r := httptest.NewRequest("POST", "/shell", strings.NewReader(form.Encode()))
-	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	a.execRun(w, r)
+	w := postCmd(t, a, "echo isolation-probe")
 	if w.Code != http.StatusOK {
 		t.Fatalf("status %d", w.Code)
 	}
@@ -69,13 +76,30 @@ func TestExecRun(t *testing.T) {
 
 func TestExecNonZeroExit(t *testing.T) {
 	a := appWithExec(t)
-	form := url.Values{"cmd": {"exit 7"}}
-	w := httptest.NewRecorder()
-	r := httptest.NewRequest("POST", "/shell", strings.NewReader(form.Encode()))
-	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	a.execRun(w, r)
+	// A subshell, so the session shell is not terminated by the exit.
+	w := postCmd(t, a, "(exit 7)")
 	if !strings.Contains(w.Body.String(), "exit status 7") {
 		t.Fatalf("exit code not reported: %q", w.Body.String())
+	}
+}
+
+// TestShellSessionState is the point of the persistent session: state set by one
+// command is visible to the next.
+func TestShellSessionState(t *testing.T) {
+	a := appWithExec(t)
+	sess, err := a.shells.session("state-test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var b1 bytes.Buffer
+	sess.run(&b1, "export HGVAR=42; cd /tmp")
+	var b2 bytes.Buffer
+	sess.run(&b2, "echo val=$HGVAR pwd=$(pwd)")
+	if !strings.Contains(b2.String(), "val=42") {
+		t.Errorf("exported var did not persist: %q", b2.String())
+	}
+	if !strings.Contains(b2.String(), "pwd=/tmp") {
+		t.Errorf("working directory did not persist: %q", b2.String())
 	}
 }
 

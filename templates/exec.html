@@ -15,7 +15,7 @@
 {{if .Enabled}}
 <section class="panel">
   <div class="panel-head">
-    <div><h2>Terminal</h2><p>Each line is one <code>{{.Shell}} -c</code> call · {{.Timeout}} timeout · state does not persist between commands</p></div>
+    <div><h2>Terminal</h2><p>Persistent <code>{{.Shell}}</code> session · <code>cd</code>/<code>export</code>/vars kept across commands · {{.Timeout}} per-command timeout · no full-screen programs (top, vim)</p></div>
   </div>
   <div class="term" id="term" aria-live="polite"></div>
   <form class="term-bar" id="run" autocomplete="off">
