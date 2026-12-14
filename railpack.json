@@ -1,0 +1,24 @@
+{
+  "$schema": "https://schema.railpack.com",
+  "deploy": {
+    "aptPackages": [
+      "...",
+      "ca-certificates",
+      "procps",
+      "iproute2",
+      "net-tools",
+      "iputils-ping",
+      "traceroute",
+      "dnsutils",
+      "netcat-openbsd",
+      "curl",
+      "wget",
+      "nmap",
+      "tcpdump",
+      "socat",
+      "mtr-tiny",
+      "jq",
+      "less"
+    ]
+  }
+}
