@@ -14,6 +14,7 @@ unique constraints, transactions and TLS the way a real tenant app would.
 | `/customers/{id}` | Edit / delete a customer; shows which pod created it and timestamps. |
 | `/login` | Sign-in page (only when `APP_PASSWORD` is set). |
 | `/status` | Server version, TLS of the session, user, uptime, connections, schema version, table size, pool stats. |
+| `/shell` | **Off by default.** Deliberate in-pod command execution to simulate a hostile tenant: runs commands in this container to probe isolation (SA token, Kubernetes API, DB, cross-namespace reach). Needs `TENANT_EXEC_ENABLED=true` and a non-empty `APP_PASSWORD`. |
 | `/kubernetes` | What the pod sees about itself: namespace (from `resolv.conf`), pod UID and container (from `mountinfo`), pod IPs, cgroup v2 CPU/memory limits, usage, throttling and OOM kills, node kernel/uptime/load, API server version (anonymous `GET /version`, best effort), request path headers and any Downward API variables. No Kubernetes credentials are used. |
 
 ## JSON API
@@ -25,6 +26,7 @@ unique constraints, transactions and TLS the way a real tenant app would.
 | `GET` / `PUT` / `DELETE` | `/api/customers/{id}` | |
 | `GET` | `/api/db` | Database status as JSON. |
 | `GET` | `/api/pod` | The `/kubernetes` data as JSON. |
+| `POST` | `/shell` | `cmd=<command>`; streams combined stdout/stderr. Only when in-pod exec is enabled. |
 | `GET` | `/healthz`, `/readyz` | Liveness (no DB) / readiness (DB ping and schema migrated). |
 
 ```sh
@@ -41,6 +43,7 @@ curl -s -XPOST https://<app>/api/customers -H 'content-type: application/json' \
 | `DATABASE_URL` | Fallback when `DATABASE_HOST` is empty (`mysql://user:pass@host:port/db?ssl-mode=REQUIRED`). `ssl-mode` maps to `DB_TLS_MODE` unless that is set. |
 | `DB_TLS_MODE` | `required` (default: encrypted, server cert not verified), `verify-ca`, `verify-identity`, `disabled`. |
 | `DB_CA_FILE` | CA PEM for `verify-ca` / `verify-identity`. |
+| `TENANT_EXEC_ENABLED` | `true` turns on the in-pod shell at `/shell` (RCE, for tenant-isolation testing on the **test cluster only**). Refuses to run without `APP_PASSWORD`. Default off. |
 | `APP_USER`, `APP_PASSWORD` | Optional login (user defaults to `admin`). Empty password = open to anyone with the URL. Browsers get a sign-in page and a signed 12 h session cookie (changing the password signs everyone out); the API takes basic auth (`curl -u admin:...`). Probes stay open. |
 
 Schema changes are versioned in `db.go` (`schema_migrations`) and applied on
@@ -51,7 +54,9 @@ Cross-origin writes are rejected (`Sec-Fetch-Site`, then `Origin`).
 
 ## Build
 
-`Dockerfile` (multi-stage, distroless, runs as UID 65532 for PSA `restricted`).
+`Dockerfile` (multi-stage, distroless, runs as UID 65532 for PSA `restricted`). A
+static `busybox` is bundled so the optional in-pod shell has `nc`/`wget`/`nslookup`;
+it is inert unless `TENANT_EXEC_ENABLED=true`.
 Health path for the platform: `/healthz`.
 
 ## Local test

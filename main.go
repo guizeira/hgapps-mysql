@@ -25,6 +25,7 @@ type app struct {
 	hostname string
 	authUser string
 	authPass string
+	exec     execConfig
 	pages    pages
 }
 
@@ -39,6 +40,10 @@ func main() {
 	a.authPass = firstEnv("APP_PASSWORD")
 	if a.authPass == "" {
 		log.Printf("APP_PASSWORD is empty: the app is open to anyone who has the URL")
+	}
+	a.exec = resolveExec(firstEnv("TENANT_EXEC_ENABLED", "APP_EXEC_ENABLED") == "true", a.authPass != "")
+	if a.exec.enabled {
+		log.Printf("in-pod exec ENABLED (%s): /shell runs commands in this container", a.exec.shell)
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)

@@ -1,0 +1,66 @@
+{{define "content"}}{{with .Data}}
+<div class="page-head">
+  <div><h1>In-pod shell</h1><p>Runs commands inside this container, as a hostile tenant's own code would. Not a platform feature.</p></div>
+  <div class="actions">
+    <span class="badge"><span class="status {{if .Enabled}}on{{else}}bad{{end}}"></span>{{if .Enabled}}{{.Shell}}{{else}}disabled{{end}}</span>
+  </div>
+</div>
+
+<div class="callout warn" role="note">
+  {{template "i-alert"}}
+  <div><b>Deliberate remote code execution for isolation testing.</b>
+  <p>A tenant controls its image, so it can run anything in its own pod. Use this to probe what this pod reaches: the service-account token, the Kubernetes API, the database, and other namespaces over the network.</p></div>
+</div>
+
+{{if .Enabled}}
+<section class="panel">
+  <div class="panel-head">
+    <div><h2>Terminal</h2><p>Each line is one <code>{{.Shell}} -c</code> call · {{.Timeout}} timeout · state does not persist between commands</p></div>
+  </div>
+  <div class="term" id="term" aria-live="polite"></div>
+  <form class="term-bar" id="run" autocomplete="off">
+    <span class="term-ps1">$</span>
+    <input class="term-in" id="cmd" name="cmd" placeholder="id; cat /var/run/secrets/kubernetes.io/serviceaccount/token" autofocus spellcheck="false" autocapitalize="none">
+    <button class="btn btn-primary" type="submit">Run</button>
+  </form>
+  <div class="panel-foot">
+    <span class="muted">Try:</span>
+    <span class="chips">
+      <button type="button" class="chip" data-cmd="id; uname -a">whoami</button>
+      <button type="button" class="chip" data-cmd="env | sort">env</button>
+      <button type="button" class="chip" data-cmd="cat /var/run/secrets/kubernetes.io/serviceaccount/token 2>&1 | head -c 80; echo">SA token</button>
+      <button type="button" class="chip" data-cmd="nslookup kubernetes.default 2>&1; echo; wget -qO- --no-check-certificate https://kubernetes.default/version 2>&1">API server</button>
+      <button type="button" class="chip" data-cmd="echo &quot;$DATABASE_HOST:$DATABASE_PORT&quot;; nc -zv -w3 &quot;$DATABASE_HOST&quot; &quot;${DATABASE_PORT:-3306}&quot; 2>&1">reach DB</button>
+      <button type="button" class="chip" data-cmd="for ns in kube-system hgapps-system platform-system; do nc -zv -w2 kubernetes.default 443 2>&1; done">cross-ns</button>
+    </span>
+  </div>
+</section>
+<script>
+(function(){
+  var term=document.getElementById('term'), form=document.getElementById('run'), input=document.getElementById('cmd');
+  if(!form) return;
+  function line(cls,txt){var d=document.createElement('div');if(cls)d.className=cls;d.textContent=txt;term.appendChild(d);term.scrollTop=term.scrollHeight;return d;}
+  async function run(cmd){
+    input.value=''; input.disabled=true;
+    line('term-cmd','$ '+cmd);
+    var out=line('term-out','');
+    try{
+      var res=await fetch('/shell',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'cmd='+encodeURIComponent(cmd)});
+      if(!res.body){out.textContent=res.status+' '+await res.text();input.disabled=false;input.focus();return;}
+      var reader=res.body.getReader(), dec=new TextDecoder();
+      for(;;){var r=await reader.read(); if(r.done)break; out.textContent+=dec.decode(r.value,{stream:true}); term.scrollTop=term.scrollHeight;}
+    }catch(e){out.textContent+='\n[request failed] '+e;}
+    input.disabled=false; input.focus();
+  }
+  form.addEventListener('submit',function(e){e.preventDefault();var c=input.value.trim();if(c)run(c);});
+  document.querySelectorAll('.chip[data-cmd]').forEach(function(b){b.addEventListener('click',function(){run(b.dataset.cmd);});});
+})();
+</script>
+{{else}}
+<section class="panel"><div class="panel-body">
+  <p><b>The shell is off.</b> {{.Reason}}.</p>
+  <p class="muted">Enable it on the test cluster only, and never without a password:<br>
+  <code>TENANT_EXEC_ENABLED=true</code> and a non-empty <code>APP_PASSWORD</code>.</p>
+</div></section>
+{{end}}
+{{end}}{{end}}

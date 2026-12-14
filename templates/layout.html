@@ -23,6 +23,7 @@
       <div class="sec">System</div>
       <a href="/status"{{if eq .Nav "status"}} aria-current="page"{{end}}>{{template "i-db"}}Database status</a>
       <a href="/kubernetes"{{if eq .Nav "kube"}} aria-current="page"{{end}}>{{template "i-cube"}}Kubernetes</a>
+      {{if .ExecOn}}<a href="/shell"{{if eq .Nav "exec"}} aria-current="page"{{end}}>{{template "i-terminal"}}Shell<span class="tag-warn">RCE</span></a>{{end}}
       <a href="/api/customers" target="_blank" rel="noopener">{{template "i-code"}}JSON API{{template "i-external"}}</a>
     </nav>
     <div class="side-foot">

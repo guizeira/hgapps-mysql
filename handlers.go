@@ -51,7 +51,7 @@ var funcs = template.FuncMap{
 
 func loadPages() pages {
 	p := pages{}
-	for _, name := range []string{"list", "form", "status", "login", "kube"} {
+	for _, name := range []string{"list", "form", "status", "login", "kube", "exec"} {
 		p[name] = template.Must(template.New("").Funcs(funcs).ParseFS(templateFS,
 			"templates/layout.html", "templates/styles.html", "templates/icons.html", "templates/"+name+".html"))
 	}
@@ -71,6 +71,7 @@ type view struct {
 	Bare     bool // no navigation (login page)
 	LoggedIn bool // shows the user and the sign-out button
 	User     string
+	ExecOn   bool // in-pod exec is enabled (shows the Shell nav item)
 }
 
 // initials returns up to two uppercase letters for an avatar ("Ana Lima" -> "AL").
@@ -114,6 +115,7 @@ func uptime(s string) string {
 func (a *app) render(w http.ResponseWriter, r *http.Request, code int, page string, v view) {
 	v.Pod, v.Plans, v.States = a.hostname, plans, states
 	v.LoggedIn, v.User = !v.Bare && a.loggedIn(r), a.authUser
+	v.ExecOn = a.exec.enabled
 	if v.Flash == "" {
 		v.Flash = r.URL.Query().Get("msg")
 	}
@@ -184,6 +186,8 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("POST /seed/delete", a.unseedForm)
 	mux.HandleFunc("GET /status", a.statusPage)
 	mux.HandleFunc("GET /kubernetes", a.kubePage)
+	mux.HandleFunc("GET /shell", a.execPage)
+	mux.HandleFunc("POST /shell", a.execRun)
 	mux.HandleFunc("GET /login", a.loginPage)
 	mux.HandleFunc("POST /login", a.loginForm)
 	mux.HandleFunc("POST /logout", a.logout)
