@@ -323,10 +323,32 @@ dialog.modal::backdrop{background:var(--backdrop);animation:fade var(--med)}
 @keyframes fade{from{opacity:0}}
 
 /* ---------- login ---------- */
-.auth{min-height:100vh;display:grid;grid-template-columns:minmax(380px,1fr) minmax(0,1.15fr);background:var(--bg)}
-.auth-pane{display:grid;place-items:center;padding:var(--s6) var(--s4)}
-.auth-box{width:100%;max-width:360px}
-.auth-art{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:var(--s8);padding:var(--s10);border-left:1px solid var(--border);
+.auth{min-height:100vh;display:grid;grid-template-columns:minmax(400px,1fr) minmax(0,1.15fr);color-scheme:dark;
+  /* the sign-in screen is always dark, matching the illustration */
+  --bg:#0b1020;--surface:rgba(15,21,40,.72);--surface-2:#141a2e;--surface-hover:#182040;
+  --border:#232c48;--border-strong:#2f3a5c;--fg:#eef1f8;--fg-2:#b4bbd0;--fg-3:#8b93ad;
+  --accent-hover:#3772f0;--ring:rgba(96,140,255,.45);--link:#7ea6ff;
+  --danger:#f87171;--danger-bg:rgba(248,113,113,.1);--danger-border:rgba(248,113,113,.3);
+  background:var(--bg);color:var(--fg)}
+.auth-pane{position:relative;overflow:hidden;display:grid;place-items:center;padding:var(--s6) var(--s4);background:
+    radial-gradient(55% 45% at 20% 85%,rgba(59,130,246,.16),transparent 70%),
+    linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px) 0 0/32px 32px,
+    linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px) 0 0/32px 32px,
+    #0a0e1c}
+.auth-box{position:relative;width:100%;max-width:380px;padding:var(--s8);border:1px solid var(--border);border-radius:16px;
+  background:var(--surface);backdrop-filter:blur(8px);box-shadow:0 24px 60px -20px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.04)}
+.auth-box .mark{width:40px;height:40px;border-radius:11px;margin-bottom:var(--s5);color:#fff;
+  background:linear-gradient(180deg,#3b82f6,#1d4ed8);box-shadow:0 0 0 1px rgba(147,197,253,.25),0 8px 24px -6px rgba(59,130,246,.6)}
+.auth-box .mark svg.i{width:20px;height:20px}
+.auth-box h1{font-size:var(--t-xl)}
+.auth-box>p{color:var(--fg-3);margin:var(--s1) 0 var(--s6)}
+.auth-box form{display:flex;flex-direction:column;gap:var(--s4)}
+.auth-box .input{background:rgba(8,12,26,.7);border-color:var(--border-strong)}
+.auth-box .callout{margin:0}
+.auth-box .btn{--h:40px;width:100%;margin-top:var(--s1);box-shadow:0 8px 24px -10px rgba(37,99,235,.8),inset 0 1px 0 rgba(255,255,255,.15)}
+.auth-box .auth-foot{margin-top:var(--s6);padding-top:var(--s4);border-top:1px solid var(--border);font-size:var(--t-xs);color:var(--fg-3);display:flex;align-items:center;gap:6px}
+.auth-box .auth-foot .live{width:6px;height:6px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 3px rgba(74,222,128,.18)}
+.auth-art{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:var(--s8);padding:var(--s10);border-left:1px solid #1a2238;
   color:#e4e7ef;background:
     radial-gradient(60% 50% at 70% 20%,rgba(59,130,246,.22),transparent 70%),
     linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px) 0 0/32px 32px,
@@ -349,14 +371,6 @@ dialog.modal::backdrop{background:var(--backdrop);animation:fade var(--med)}
 .art-copy span{color:#9aa3bd;font-size:var(--t-sm)}
 @keyframes art-flow{to{stroke-dashoffset:-24}}
 @media (max-width:900px){.auth{grid-template-columns:1fr}.auth-art{display:none}}
-.auth-box .mark{width:36px;height:36px;border-radius:10px;margin-bottom:var(--s5)}
-.auth-box .mark svg.i{width:19px;height:19px}
-.auth-box h1{font-size:var(--t-xl)}
-.auth-box>p{color:var(--fg-3);margin:var(--s1) 0 var(--s6)}
-.auth-box form{display:flex;flex-direction:column;gap:var(--s4)}
-.auth-box .callout{margin:0}
-.auth-box .btn{--h:38px;width:100%;margin-top:var(--s1)}
-.auth-box .auth-foot{margin-top:var(--s8);font-size:var(--t-xs);color:var(--fg-3)}
 
 /* ---------- responsive ---------- */
 @media (max-width:1180px){.hide-lg{display:none}}
