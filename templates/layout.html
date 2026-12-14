@@ -22,6 +22,7 @@
       <a href="/customers/new"{{if eq .Nav "new"}} aria-current="page"{{end}}>{{template "i-user-plus"}}New customer<kbd class="kbd-hint" title="Keyboard shortcut">N</kbd></a>
       <div class="sec">System</div>
       <a href="/status"{{if eq .Nav "status"}} aria-current="page"{{end}}>{{template "i-db"}}Database status</a>
+      <a href="/kubernetes"{{if eq .Nav "kube"}} aria-current="page"{{end}}>{{template "i-cube"}}Kubernetes</a>
       <a href="/api/customers" target="_blank" rel="noopener">{{template "i-code"}}JSON API{{template "i-external"}}</a>
     </nav>
     <div class="side-foot">

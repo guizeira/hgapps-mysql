@@ -39,6 +39,8 @@ var funcs = template.FuncMap{
 	"clock":    func(t time.Time) string { return t.UTC().Format("15:04") },
 	"title":    func(s string) string { return strings.ToUpper(s[:1]) + s[1:] },
 	"uptime":   uptime,
+	"secs":     func(n int64) string { return uptime(strconv.FormatInt(n, 10)) },
+	"bytes":    bytesHuman,
 	"pct": func(a, b int64) int64 {
 		if b == 0 {
 			return 0
@@ -49,7 +51,7 @@ var funcs = template.FuncMap{
 
 func loadPages() pages {
 	p := pages{}
-	for _, name := range []string{"list", "form", "status", "login"} {
+	for _, name := range []string{"list", "form", "status", "login", "kube"} {
 		p[name] = template.Must(template.New("").Funcs(funcs).ParseFS(templateFS,
 			"templates/layout.html", "templates/styles.html", "templates/icons.html", "templates/"+name+".html"))
 	}
@@ -181,11 +183,13 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("POST /seed", a.seedForm)
 	mux.HandleFunc("POST /seed/delete", a.unseedForm)
 	mux.HandleFunc("GET /status", a.statusPage)
+	mux.HandleFunc("GET /kubernetes", a.kubePage)
 	mux.HandleFunc("GET /login", a.loginPage)
 	mux.HandleFunc("POST /login", a.loginForm)
 	mux.HandleFunc("POST /logout", a.logout)
 
 	mux.HandleFunc("GET /api/db", a.apiDB)
+	mux.HandleFunc("GET /api/pod", a.apiKube)
 	mux.HandleFunc("GET /api/customers", a.apiList)
 	mux.HandleFunc("POST /api/customers", a.apiCreate)
 	mux.HandleFunc("GET /api/customers/{id}", a.apiGet)

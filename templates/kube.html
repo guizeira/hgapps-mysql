@@ -1,0 +1,102 @@
+{{define "content"}}{{with .Data}}
+<div class="page-head">
+  <div><h1>Kubernetes</h1><p>What this pod can see about itself, read from inside the container.</p></div>
+  <div class="actions">
+    <a class="btn" href="/kubernetes">{{template "i-refresh"}}Refresh</a>
+    <a class="btn" href="/api/pod" target="_blank" rel="noopener">{{template "i-code"}}JSON</a>
+  </div>
+</div>
+
+<dl class="stats">
+  <div class="stat"><dt>Namespace</dt><dd title="{{.Pod.Namespace}}">{{or .Pod.Namespace "—"}}</dd><div class="sub">{{if .Cluster.Domain}}cluster domain {{.Cluster.Domain}}{{else}}not found in resolv.conf{{end}}</div></div>
+  <div class="stat"><dt>CPU limit</dt><dd>{{if eq .Resources.CPULimit "unlimited"}}None{{else if .Resources.CPULimit}}{{.Resources.CPULimit}}<small>cores</small>{{else}}—{{end}}</dd><div class="sub">{{printf "%.1f" .Resources.CPUUsageSec}} s CPU used · {{.Resources.Throttled}} throttled</div></div>
+  <div class="stat"><dt>Memory</dt><dd>{{bytes .Resources.MemUsage}}{{if .Resources.MemLimit}}<small>/ {{bytes .Resources.MemLimit}}</small>{{end}}</dd>
+    {{if .Resources.MemLimit}}<div class="meter" role="img" aria-label="{{pct .Resources.MemUsage .Resources.MemLimit}}% of the limit"><span style="width:{{pct .Resources.MemUsage .Resources.MemLimit}}%"></span></div>{{end}}
+    <div class="sub">{{if .Resources.MemPeak}}peak {{bytes .Resources.MemPeak}} · {{end}}{{if .Resources.OOMKills}}<span class="bad">{{.Resources.OOMKills}} OOM kills</span>{{else}}no OOM kills{{end}}</div></div>
+  <div class="stat"><dt>Container uptime</dt><dd>{{secs .Process.UptimeS}}</dd><div class="sub">since {{.Process.Started}} UTC</div></div>
+</dl>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head"><h2>Pod</h2></div>
+    <dl class="dl">
+      <dt>Name</dt><dd><code>{{.Pod.Name}}</code></dd>
+      <dt>Namespace</dt><dd>{{or .Pod.Namespace "—"}}</dd>
+      <dt>UID</dt><dd>{{if .Pod.UID}}<code>{{.Pod.UID}}</code>{{else}}<span class="muted">not visible</span>{{end}}</dd>
+      <dt>Container</dt><dd>{{or .Pod.Container "—"}}</dd>
+      <dt>Pod IP</dt><dd>{{range $i, $ip := .Pod.IPs}}{{if $i}}, {{end}}<code>{{$ip}}</code>{{else}}—{{end}}</dd>
+      <dt>Root filesystem</dt><dd>{{if .Pod.ReadOnlyRoot}}Read-only{{else}}Writable{{end}}</dd>
+      <dt>Service account token</dt><dd>{{if .Pod.ServiceToken}}Mounted{{else}}Not mounted <span class="muted">(automount off)</span>{{end}}</dd>
+    </dl>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Cluster</h2></div>
+    <dl class="dl">
+      <dt>API server</dt><dd>{{if .Cluster.APIServer}}<code>{{.Cluster.APIServer}}</code>{{else}}—{{end}}</dd>
+      <dt>Kubernetes version</dt><dd>{{if .Cluster.APIVersion}}{{.Cluster.APIVersion}} <span class="muted">{{.Cluster.APIPlatform}}</span>{{else if .Cluster.APIError}}<span class="muted" title="{{.Cluster.APIError}}">unavailable from this pod</span>{{else}}—{{end}}</dd>
+      <dt>Cluster DNS</dt><dd>{{range $i, $n := .Cluster.Nameservers}}{{if $i}}, {{end}}<code>{{$n}}</code>{{else}}—{{end}}</dd>
+      <dt>DNS search</dt><dd>{{range .Cluster.Search}}<code>{{.}}</code> {{end}}</dd>
+      {{if .Cluster.Ndots}}<dt>ndots</dt><dd>{{.Cluster.Ndots}}</dd>{{end}}
+      {{if .Cluster.APIError}}<dt>API error</dt><dd class="muted">{{.Cluster.APIError}}</dd>{{end}}
+    </dl>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><div><h2>Resources</h2><p>cgroup {{if .Resources.CgroupV2}}v2{{else}}v1 (not read){{end}} of this container</p></div></div>
+    <dl class="dl">
+      <dt>CPU limit</dt><dd>{{or .Resources.CPULimit "—"}}{{if and .Resources.CPULimit (ne .Resources.CPULimit "unlimited")}} cores{{end}}</dd>
+      <dt>cpu.weight</dt><dd>{{or .Resources.CPUWeight "—"}} <span class="muted">(derived from the CPU request)</span></dd>
+      <dt>CPU throttling</dt><dd class="num">{{.Resources.Throttled}} of {{.Resources.Periods}} periods · {{printf "%.1f" .Resources.ThrottledSec}} s</dd>
+      <dt>Memory limit</dt><dd>{{if .Resources.MemLimit}}{{bytes .Resources.MemLimit}}{{else}}None{{end}}</dd>
+      <dt>Memory usage</dt><dd>{{bytes .Resources.MemUsage}}{{if .Resources.MemPeak}} <span class="muted">· peak {{bytes .Resources.MemPeak}}</span>{{end}}</dd>
+      <dt>OOM kills</dt><dd>{{.Resources.OOMKills}}</dd>
+      {{if .Resources.PidsCurrent}}<dt>PIDs</dt><dd>{{.Resources.PidsCurrent}} / {{.Resources.PidsMax}}</dd>{{end}}
+    </dl>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><div><h2>Node</h2><p>Shared kernel, seen through /proc</p></div></div>
+    <dl class="dl">
+      <dt>Kernel</dt><dd><code>{{or .Node.Kernel "—"}}</code></dd>
+      <dt>Node uptime</dt><dd>{{secs .Node.UptimeS}}</dd>
+      <dt>Load average</dt><dd class="num">{{or .Node.Load "—"}} <span class="muted">(1 · 5 · 15 min)</span></dd>
+      <dt>CPUs</dt><dd>{{.Node.CPUs}}</dd>
+      <dt>Memory</dt><dd>{{if .Node.MemTotal}}{{bytes .Node.MemTotal}}{{else}}—{{end}}</dd>
+    </dl>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Process</h2></div>
+    <dl class="dl">
+      <dt>PID · UID · GID</dt><dd class="num">{{.Process.PID}} · {{.Process.UID}} · {{.Process.GID}}</dd>
+      <dt>Runtime</dt><dd>{{.Process.GoVersion}} <span class="muted">{{.Process.Platform}}</span></dd>
+      <dt>GOMAXPROCS</dt><dd>{{.Process.GOMAXPROCS}}</dd>
+      <dt>Goroutines</dt><dd>{{.Process.Goroutines}}</dd>
+      <dt>Go heap · reserved</dt><dd>{{bytes .Process.HeapBytes}} · {{bytes .Process.SysBytes}}</dd>
+    </dl>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><div><h2>This request</h2><p>How it reached the pod</p></div></div>
+    <dl class="dl">
+      {{range .Request}}<dt>{{.Key}}</dt><dd><code>{{.Value}}</code></dd>{{end}}
+    </dl>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Network interfaces</h2></div>
+    <dl class="dl">
+      {{range .Network}}<dt>{{.Name}}</dt><dd>{{range $i, $a := .Addrs}}{{if $i}}, {{end}}<code>{{$a}}</code>{{end}} <span class="muted">· MTU {{.MTU}}{{if .MAC}} · {{.MAC}}{{end}}</span></dd>{{else}}<dt>—</dt><dd class="muted">none</dd>{{end}}
+    </dl>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><div><h2>Downward API</h2><p>Variables injected by the pod spec</p></div></div>
+    <dl class="dl">
+      {{range .Downward}}<dt>{{.Key}}</dt><dd><code>{{.Value}}</code></dd>{{else}}<dt>—</dt><dd class="muted">None set. Node name, labels and requests need <code>fieldRef</code>/<code>resourceFieldRef</code> in the Deployment.</dd>{{end}}
+    </dl>
+  </section>
+</div>
+<p class="foot-links"><span>JSON: <a href="/api/pod">/api/pod</a></span><span>No Kubernetes API credentials are used.</span></p>
+{{end}}{{end}}

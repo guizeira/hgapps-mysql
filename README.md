@@ -14,6 +14,7 @@ unique constraints, transactions and TLS the way a real tenant app would.
 | `/customers/{id}` | Edit / delete a customer; shows which pod created it and timestamps. |
 | `/login` | Sign-in page (only when `APP_PASSWORD` is set). |
 | `/status` | Server version, TLS of the session, user, uptime, connections, schema version, table size, pool stats. |
+| `/kubernetes` | What the pod sees about itself: namespace (from `resolv.conf`), pod UID and container (from `mountinfo`), pod IPs, cgroup v2 CPU/memory limits, usage, throttling and OOM kills, node kernel/uptime/load, API server version (anonymous `GET /version`, best effort), request path headers and any Downward API variables. No Kubernetes credentials are used. |
 
 ## JSON API
 
@@ -23,6 +24,7 @@ unique constraints, transactions and TLS the way a real tenant app would.
 | `POST` | `/api/customers` | `{"name","email","phone","birth_date":"YYYY-MM-DD","city","state","plan","active","notes"}`; 409 on duplicate e-mail, 422 on validation. |
 | `GET` / `PUT` / `DELETE` | `/api/customers/{id}` | |
 | `GET` | `/api/db` | Database status as JSON. |
+| `GET` | `/api/pod` | The `/kubernetes` data as JSON. |
 | `GET` | `/healthz`, `/readyz` | Liveness (no DB) / readiness (DB ping and schema migrated). |
 
 ```sh
